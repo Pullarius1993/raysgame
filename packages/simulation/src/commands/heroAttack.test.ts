@@ -255,4 +255,32 @@ describe("HeroAttack", () => {
     );
     expect(result.events.some((e) => e.type === "XpAwarded")).toBe(false);
   });
+
+  it("sets the expedition outcome to Advance and emits StoryOutcomeSet when the last enemy dies", () => {
+    const started = startEncounter("attack-seed-7", 1, 1);
+    const encounter = started.state.encounter;
+    const enemy = encounter?.enemies[0];
+    const hero = encounter?.heroes[0];
+    if (!encounter || !enemy || !hero) throw new Error("expected hero and enemy");
+    const prepared = {
+      ...started.state,
+      encounter: {
+        ...encounter,
+        enemies: [
+          { ...enemy, position: { x: hero.position.x + 1, y: hero.position.y }, currentHp: 1 },
+        ],
+      },
+    };
+
+    const result = applyCommand(
+      prepared,
+      started.rng,
+      { type: "HeroAttack", heroId: "hero-1", actionId: "basicMeleeAttack", targetId: "enemy-1" },
+      combatContent,
+    );
+
+    expect(result.state.expeditionOutcome).toBe("Advance");
+    const event = result.events.find((e) => e.type === "StoryOutcomeSet");
+    expect(event).toMatchObject({ storyId: "attack-test-site", outcome: "Advance" });
+  });
 });

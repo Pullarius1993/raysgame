@@ -4,9 +4,11 @@ import { awardXpToHero } from "../leveling/index.js";
 import { manhattanDistance } from "../manhattanDistance.js";
 import { hasLineOfSight } from "../pathfinding/lineOfSight.js";
 import type { RngState } from "../rng/index.js";
+import { applyExpeditionOutcome } from "../story/index.js";
 import type { HeroAttackCommand } from "../types/command.js";
 import type { ContentBundle } from "../types/contentBundle.js";
 import type { DomainEvent } from "../types/domainEvent.js";
+import type { EncounterState } from "../types/encounter.js";
 import type { Hero } from "../types/hero.js";
 import type { SimulationState } from "../types/simulationState.js";
 import type { CommandResult } from "./types.js";
@@ -119,24 +121,30 @@ export function handleHeroAttack(
     events.push(...xpOutcome.events);
   }
 
+  const updatedEncounter: EncounterState = {
+    ...state.encounter,
+    heroes: state.encounter.heroes.map((candidate) =>
+      candidate.id === hero.id ? attackingHero : candidate,
+    ),
+    enemies: state.encounter.enemies.map((candidate) =>
+      candidate.id === target.id
+        ? {
+            ...candidate,
+            currentHp: targetRemainingHp,
+            status: targetRemainingHp <= 0 ? "Dead" : "Active",
+          }
+        : candidate,
+    ),
+  };
+
+  const outcome = applyExpeditionOutcome(state.expeditionOutcome, updatedEncounter);
+  events.push(...outcome.events);
+
   return {
     state: {
       ...state,
-      encounter: {
-        ...state.encounter,
-        heroes: state.encounter.heroes.map((candidate) =>
-          candidate.id === hero.id ? attackingHero : candidate,
-        ),
-        enemies: state.encounter.enemies.map((candidate) =>
-          candidate.id === target.id
-            ? {
-                ...candidate,
-                currentHp: targetRemainingHp,
-                status: targetRemainingHp <= 0 ? "Dead" : "Active",
-              }
-            : candidate,
-        ),
-      },
+      encounter: updatedEncounter,
+      expeditionOutcome: outcome.expeditionOutcome,
     },
     rng: workingRng,
     events,

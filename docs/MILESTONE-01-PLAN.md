@@ -224,7 +224,23 @@ Vertical slices, each landing with its own tests from the required-tests list in
    `trait_draw_returns_no_eligible_traits_when_pool_is_empty`, eligibility/weighting/determinism
    coverage, `ChooseTrait` end-to-end, and an XP/level-up/trait-offer integration test through
    `HeroAttack`. 118/118 tests passing.
-8. **Story outcome** (Advance/Stall/Regress) applied after expedition completion.
+8. **Story outcome** (Advance/Stall/Regress) — DONE. Same gap as Slice 4: no `CompleteExpedition`
+   command exists in the locked catalog, so the outcome is computed automatically, once, the
+   moment combat becomes decisive — checked after `HeroAttack` (a kill might be the last enemy) and
+   after `EndHeroTeamPhase`'s round resolution (a death save might complete a wipe). Rule: Advance
+   when every enemy is Dead; Regress when every hero is Dead; Stall when no hero remains Active
+   (Downed/Stabilized but not all dead) — the fight grinds to a halt without a clean win or loss.
+   `EncounterState` gains `siteId` (M1 has no persistent story-arc system yet, so the targeted site
+   stands in as the `storyId` on `StoryOutcomeSet` — consistent with the hero/enemy archetype-reuse
+   precedent from Slice 4). `SimulationState.expeditionOutcome` is set exactly once and never
+   re-evaluated (`applyExpeditionOutcome` is idempotent). Once an expedition's outcome resolves,
+   further commands are still technically legal (no "expedition over" lockout) — a known, explicitly
+   deferred gap; the Chronicle-level "return to map, start a new expedition" loop is Milestone 3
+   territory anyway.
+   Tests landed: all three outcome conditions (including the priority/no-enemies-ever edge cases),
+   idempotency, and end-to-end integration tests through both `HeroAttack` (Advance) and
+   `EndHeroTeamPhase` (Regress, via deterministic seed search over a death-save failure). 129/129
+   tests passing.
 9. **Save/load** wired end-to-end through `packages/persistence` against real (non-empty)
    canonical state.
    Tests: `save_load_round_trip_preserves_canonical_state` (extends the scaffold-level version

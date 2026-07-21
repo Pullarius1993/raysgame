@@ -2,9 +2,11 @@ import { resolveDeathSaveForHero } from "../deathSave/index.js";
 import { resolveEnemyPhase } from "../enemyAi/resolveEnemyPhase.js";
 import { applyInjuryToHero, pickInjuryForHero } from "../injury/index.js";
 import { type RngState, forkRng } from "../rng/index.js";
+import { applyExpeditionOutcome } from "../story/index.js";
 import { propagateFire } from "../terrain/fireSpread.js";
 import type { ContentBundle } from "../types/contentBundle.js";
 import type { DomainEvent } from "../types/domainEvent.js";
+import type { EncounterState } from "../types/encounter.js";
 import type { Hero } from "../types/hero.js";
 import type { SimulationState } from "../types/simulationState.js";
 import type { CommandResult } from "./types.js";
@@ -86,16 +88,23 @@ export function handleEndHeroTeamPhase(
       : { ...hero, actionsRemaining: 0 },
   );
 
+  const nextEncounter: EncounterState = {
+    phase: "HeroTeam",
+    roundNumber: state.encounter.roundNumber + 1,
+    heroes: nextRoundHeroes,
+    enemies: enemyPhaseResult.enemies,
+    siteId: state.encounter.siteId,
+  };
+
+  const outcome = applyExpeditionOutcome(state.expeditionOutcome, nextEncounter);
+  events.push(...outcome.events);
+
   return {
     state: {
       ...state,
       activeMap: mapAfterRoundResolution,
-      encounter: {
-        phase: "HeroTeam",
-        roundNumber: state.encounter.roundNumber + 1,
-        heroes: nextRoundHeroes,
-        enemies: enemyPhaseResult.enemies,
-      },
+      encounter: nextEncounter,
+      expeditionOutcome: outcome.expeditionOutcome,
     },
     rng: workingRng,
     events,

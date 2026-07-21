@@ -9,6 +9,7 @@ export { manhattanDistance } from "./manhattanDistance.js";
 export { generateTacticalMap } from "./mapGeneration/index.js";
 export { hasLineOfSight } from "./pathfinding/lineOfSight.js";
 export { reachableTiles } from "./pathfinding/reachableTiles.js";
+export { applyExpeditionOutcome, evaluateExpeditionOutcome } from "./story/index.js";
 export { propagateFire, tileAt, withTileUpdated } from "./terrain/index.js";
 export { applyTraitToHero, drawTraitChoices, type TraitDrawResult } from "./trait/index.js";
 export {
@@ -28,5 +29,5 @@ export type { Enemy, EnemyStatus } from "./types/enemy.js";
 export type { Hero, HeroStatus } from "./types/hero.js";
 export type { EntityId, TileCoord } from "./types/ids.js";
 export type { CommandRejection, CommandRejectionReason } from "./types/rejection.js";
-export type { SimulationState } from "./types/simulationState.js";
+export type { ExpeditionOutcome, SimulationState } from "./types/simulationState.js";
 export type { Tile, TacticalMap, TileFeature, TileTerrain } from "./types/tile.js";

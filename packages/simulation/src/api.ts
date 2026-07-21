@@ -19,16 +19,11 @@ export function createInitialState(
   _content: ContentBundle,
 ): { state: SimulationState; rng: RngState } {
   return {
-    state: { schemaVersion: 1, activeMap: null, encounter: null },
+    state: { schemaVersion: 1, activeMap: null, encounter: null, expeditionOutcome: null },
     rng: createRngFromSeed(seed),
   };
 }
 
-/**
- * Milestone 1 planning/scaffold PR: reducer arms are stubbed to a deterministic
- * NotImplemented rejection so the exhaustive Command union and public contract
- * are locked before gameplay logic lands in the Milestone 1 implementation PR.
- */
 export function applyCommand(
   state: SimulationState,
   rng: RngState,

@@ -126,7 +126,8 @@ export function handleStartExpedition(
     state: {
       ...state,
       activeMap: map,
-      encounter: { phase: "HeroTeam", roundNumber: 1, heroes, enemies },
+      encounter: { phase: "HeroTeam", roundNumber: 1, heroes, enemies, siteId: command.siteId },
+      expeditionOutcome: null,
     },
     rng: rngAfterMap,
     events: [

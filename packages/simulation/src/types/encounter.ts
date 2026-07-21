@@ -1,5 +1,6 @@
 import type { Enemy } from "./enemy.js";
 import type { Hero } from "./hero.js";
+import type { EntityId } from "./ids.js";
 
 /**
  * "EnemyPhase" exists for forward compatibility (a later slice may need to pause here for
@@ -14,4 +15,6 @@ export type EncounterState = {
   readonly roundNumber: number;
   readonly heroes: readonly Hero[];
   readonly enemies: readonly Enemy[];
+  /** M1 has no persistent story-arc system yet; the site an expedition targets stands in as the storyId for StoryOutcomeSet. */
+  readonly siteId: EntityId;
 };

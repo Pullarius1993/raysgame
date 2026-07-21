@@ -117,6 +117,7 @@ describe("resolveEnemyPhase", () => {
     const encounter: EncounterState = {
       phase: "HeroTeam",
       roundNumber: 1,
+      siteId: "test-site",
       heroes: [hero({ position: { x: 5, y: 5 } })],
       enemies: [enemy({ position: { x: 5, y: 6 } })],
     };
@@ -139,6 +140,7 @@ describe("resolveEnemyPhase", () => {
     const encounter: EncounterState = {
       phase: "HeroTeam",
       roundNumber: 1,
+      siteId: "test-site",
       heroes: [hero({ position: { x: 8, y: 5 } })],
       enemies: [enemy({ position: { x: 0, y: 5 } })],
     };
@@ -161,6 +163,7 @@ describe("resolveEnemyPhase", () => {
     const encounter: EncounterState = {
       phase: "HeroTeam",
       roundNumber: 1,
+      siteId: "test-site",
       heroes: [hero({ position: { x: 5, y: 5 }, currentHp: 2 })],
       enemies: [enemy({ position: { x: 5, y: 6 } })],
     };
@@ -177,6 +180,7 @@ describe("resolveEnemyPhase", () => {
     const encounter: EncounterState = {
       phase: "HeroTeam",
       roundNumber: 1,
+      siteId: "test-site",
       heroes: [hero({ position: { x: 5, y: 5 }, status: "Downed", currentHp: 0 })],
       enemies: [enemy({ position: { x: 5, y: 6 } })],
     };
@@ -192,6 +196,7 @@ describe("resolveEnemyPhase", () => {
     const encounter: EncounterState = {
       phase: "HeroTeam",
       roundNumber: 1,
+      siteId: "test-site",
       heroes: [hero({ position: { x: 5, y: 5 } })],
       enemies: [
         enemy({ id: "enemy-b", position: { x: 5, y: 6 } }),
@@ -211,6 +216,7 @@ describe("resolveEnemyPhase", () => {
     const encounter: EncounterState = {
       phase: "HeroTeam",
       roundNumber: 1,
+      siteId: "test-site",
       heroes: [hero({})],
       enemies: [enemy({ status: "Dead" })],
     };

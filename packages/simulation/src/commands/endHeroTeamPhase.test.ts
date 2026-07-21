@@ -114,6 +114,22 @@ function withDownedHeroOneSuccessFromStabilizing(state: SimulationState): Simula
   };
 }
 
+function withDownedHeroOneFailureFromDying(state: SimulationState): SimulationState {
+  if (!state.encounter) throw new Error("expected an active encounter");
+  return {
+    ...state,
+    encounter: {
+      ...state.encounter,
+      heroes: state.encounter.heroes.map((hero) => ({
+        ...hero,
+        status: "Downed",
+        currentHp: 0,
+        deathSaveFailures: 2,
+      })),
+    },
+  };
+}
+
 describe("EndHeroTeamPhase Round Resolution: death saves", () => {
   it("rolls a death save for a Downed hero as part of the same round-resolution call", () => {
     const { state, rng } = createInitialState("round-death-save-seed", content);
@@ -186,6 +202,39 @@ describe("EndHeroTeamPhase Round Resolution: death saves", () => {
         expect(ended.events.some((e) => e.type === "InjuryApplied")).toBe(true);
         expect(hero.injuryIds).toContain("test-injury");
         expect(hero.stats.power).toBe(-1);
+      }
+    }
+    expect(found).toBe(true);
+  });
+
+  it("sets the expedition outcome to Regress and emits StoryOutcomeSet on a total party wipe", () => {
+    let found = false;
+    for (let i = 0; i < 100 && !found; i++) {
+      const { state, rng } = createInitialState(`round-wipe-seed-${i}`, content);
+      const started = applyCommand(
+        state,
+        rng,
+        {
+          type: "StartExpedition",
+          siteId: "round-wipe-site",
+          heroes: [{ id: "hero-1", archetypeId: "vanguard" }],
+          enemies: [],
+        },
+        content,
+      );
+      const oneFailureFromDying = withDownedHeroOneFailureFromDying(started.state);
+      const ended = applyCommand(
+        oneFailureFromDying,
+        started.rng,
+        { type: "EndHeroTeamPhase" },
+        content,
+      );
+      const hero = ended.state.encounter?.heroes.find((h) => h.id === "hero-1");
+      if (hero?.status === "Dead") {
+        found = true;
+        expect(ended.state.expeditionOutcome).toBe("Regress");
+        const event = ended.events.find((e) => e.type === "StoryOutcomeSet");
+        expect(event).toMatchObject({ storyId: "round-wipe-site", outcome: "Regress" });
       }
     }
     expect(found).toBe(true);
