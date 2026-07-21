@@ -49,6 +49,7 @@ const interactContent: ContentBundle = {
     actionsPerHero: 2,
     baseMoveTilesPerAction: 4,
     baseHeroHp: 10,
+    baseEnemyHp: 8,
     basicMeleeRangeTiles: 1,
     basicRangedRangeTiles: 6,
     basicAttackDamage: 3,
@@ -90,6 +91,7 @@ function startOneHeroExpedition(seed: string) {
       type: "StartExpedition",
       siteId: "interact-test-site",
       heroes: [{ id: "hero-1", archetypeId: "tester" }],
+      enemies: [],
     },
     interactContent,
   );

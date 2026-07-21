@@ -7,6 +7,7 @@ export const combatDefaults: CombatDefaults = {
   actionsPerHero: 2,
   baseMoveTilesPerAction: 4,
   baseHeroHp: 10,
+  baseEnemyHp: 8,
   basicMeleeRangeTiles: 1,
   basicRangedRangeTiles: 6,
   basicAttackDamage: 3,

@@ -1,5 +1,6 @@
 import { canonicalStringify } from "./canonicalSerialize.js";
 import { handleEndHeroTeamPhase } from "./commands/endHeroTeamPhase.js";
+import { handleHeroAttack } from "./commands/heroAttack.js";
 import { handleHeroInteract } from "./commands/heroInteract.js";
 import { handleHeroMove } from "./commands/heroMove.js";
 import { handleHeroUseAbility } from "./commands/heroUseAbility.js";
@@ -50,18 +51,13 @@ export function applyCommand(
     case "HeroMove":
       return handleHeroMove(state, rng, command, content);
     case "HeroAttack":
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: notImplemented("HeroAttack not yet implemented"),
-      };
+      return handleHeroAttack(state, rng, command, content);
     case "HeroUseAbility":
       return handleHeroUseAbility(state, rng, command, content);
     case "HeroInteract":
       return handleHeroInteract(state, rng, command, content);
     case "EndHeroTeamPhase":
-      return handleEndHeroTeamPhase(state, rng);
+      return handleEndHeroTeamPhase(state, rng, content);
     case "ChooseTrait":
       return {
         state,

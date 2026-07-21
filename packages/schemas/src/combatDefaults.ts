@@ -6,6 +6,7 @@ export const CombatDefaultsSchema = z.object({
   actionsPerHero: z.number().int().positive(),
   baseMoveTilesPerAction: z.number().int().positive(),
   baseHeroHp: z.number().int().positive(),
+  baseEnemyHp: z.number().int().positive(),
   basicMeleeRangeTiles: z.number().int().positive(),
   basicRangedRangeTiles: z.number().int().positive(),
   basicAttackDamage: z.number().int().positive(),

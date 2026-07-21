@@ -100,6 +100,20 @@ export type AbilityEffectAppliedEvent = {
   | { readonly effect: "TriggerHazard"; readonly tile: TileCoord }
 );
 
+/** Named explicitly in CLAUDE.md's Key Engineering Boundary ("Combat produces: ... EnemyDefeated ..."). */
+export type EnemyDefeatedEvent = {
+  readonly type: "EnemyDefeated";
+  readonly enemyId: EntityId;
+  readonly killedByHeroId: EntityId;
+};
+
+export type EnemyMovedEvent = {
+  readonly type: "EnemyMoved";
+  readonly enemyId: EntityId;
+  readonly from: TileCoord;
+  readonly to: TileCoord;
+};
+
 export type DomainEvent =
   | MapGeneratedEvent
   | HeroMovedEvent
@@ -111,4 +125,6 @@ export type DomainEvent =
   | InjuryAppliedEvent
   | TraitChosenEvent
   | StoryOutcomeSetEvent
-  | AbilityEffectAppliedEvent;
+  | AbilityEffectAppliedEvent
+  | EnemyDefeatedEvent
+  | EnemyMovedEvent;

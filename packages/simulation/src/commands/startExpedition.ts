@@ -1,11 +1,34 @@
 import { generateTacticalMap } from "../mapGeneration/index.js";
 import { isPassable } from "../mapGeneration/tileGrid.js";
 import { type RngState, forkRng } from "../rng/index.js";
-import type { StartExpeditionCommand } from "../types/command.js";
+import type {
+  ExpeditionEnemySpec,
+  ExpeditionHeroSpec,
+  StartExpeditionCommand,
+} from "../types/command.js";
 import type { ContentBundle } from "../types/contentBundle.js";
+import type { Enemy } from "../types/enemy.js";
 import type { Hero } from "../types/hero.js";
 import type { SimulationState } from "../types/simulationState.js";
+import type { Tile } from "../types/tile.js";
 import type { CommandResult } from "./types.js";
+
+function validateArchetypes(
+  specs: readonly (ExpeditionHeroSpec | ExpeditionEnemySpec)[],
+  content: ContentBundle,
+  kind: "hero" | "enemy",
+): { reason: "UnknownEntity"; message: string } | undefined {
+  for (const spec of specs) {
+    const exists = content.archetypes.some((archetype) => archetype.id === spec.archetypeId);
+    if (!exists) {
+      return {
+        reason: "UnknownEntity",
+        message: `Unknown archetypeId "${spec.archetypeId}" for ${kind} "${spec.id}"`,
+      };
+    }
+  }
+  return undefined;
+}
 
 export function handleStartExpedition(
   state: SimulationState,
@@ -26,22 +49,13 @@ export function handleStartExpedition(
     };
   }
 
-  for (const heroSpec of command.heroes) {
-    const archetypeExists = content.archetypes.some(
-      (archetype) => archetype.id === heroSpec.archetypeId,
-    );
-    if (!archetypeExists) {
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: {
-          rejected: true,
-          reason: "UnknownEntity",
-          message: `Unknown archetypeId "${heroSpec.archetypeId}" for hero "${heroSpec.id}"`,
-        },
-      };
-    }
+  const heroRejection = validateArchetypes(command.heroes, content, "hero");
+  if (heroRejection) {
+    return { state, rng, events: [], rejection: { rejected: true, ...heroRejection } };
+  }
+  const enemyRejection = validateArchetypes(command.enemies, content, "enemy");
+  if (enemyRejection) {
+    return { state, rng, events: [], rejection: { rejected: true, ...enemyRejection } };
   }
 
   const mapRng = forkRng(rng, `world-generation:${command.siteId}`);
@@ -50,30 +64,52 @@ export function handleStartExpedition(
     content.combatDefaults.mapGeneration,
   );
 
-  const spawnTiles = map.tiles.filter(isPassable).slice(0, command.heroes.length);
-  const heroes: Hero[] = command.heroes.map((heroSpec, index) => {
-    const spawnTile = spawnTiles[index];
-    if (!spawnTile) {
-      throw new Error(
-        `Not enough passable tiles to spawn ${command.heroes.length} heroes on a ${map.width}x${map.height} map`,
-      );
-    }
-    return {
-      id: heroSpec.id,
-      archetypeId: heroSpec.archetypeId,
-      position: spawnTile.coord,
-      maxHp: content.combatDefaults.baseHeroHp,
-      currentHp: content.combatDefaults.baseHeroHp,
-      actionsRemaining: content.combatDefaults.actionsPerHero,
-      status: "Active",
-    };
+  const passableTiles = map.tiles.filter(isPassable);
+  const heroSpawnTiles = passableTiles.slice(0, command.heroes.length);
+  const enemySpawnTiles =
+    command.enemies.length > 0 ? passableTiles.slice(-command.enemies.length) : [];
+
+  const overlap = heroSpawnTiles.some((heroTile) =>
+    enemySpawnTiles.some((enemyTile) => enemyTile === heroTile),
+  );
+  if (
+    overlap ||
+    heroSpawnTiles.length < command.heroes.length ||
+    enemySpawnTiles.length < command.enemies.length
+  ) {
+    throw new Error(
+      `Not enough distinct passable tiles to spawn ${command.heroes.length} heroes and ${command.enemies.length} enemies on a ${map.width}x${map.height} map`,
+    );
+  }
+
+  const spawnEntity = <T extends { id: string; archetypeId: string }>(
+    spec: T,
+    tile: Tile,
+    maxHp: number,
+  ) => ({
+    id: spec.id,
+    archetypeId: spec.archetypeId,
+    position: tile.coord,
+    maxHp,
+    currentHp: maxHp,
   });
+
+  const heroes: Hero[] = command.heroes.map((spec, index) => ({
+    ...spawnEntity(spec, heroSpawnTiles[index] as Tile, content.combatDefaults.baseHeroHp),
+    actionsRemaining: content.combatDefaults.actionsPerHero,
+    status: "Active",
+  }));
+
+  const enemies: Enemy[] = command.enemies.map((spec, index) => ({
+    ...spawnEntity(spec, enemySpawnTiles[index] as Tile, content.combatDefaults.baseEnemyHp),
+    status: "Active",
+  }));
 
   return {
     state: {
       ...state,
       activeMap: map,
-      encounter: { phase: "HeroTeam", roundNumber: 1, heroes },
+      encounter: { phase: "HeroTeam", roundNumber: 1, heroes, enemies },
     },
     rng: rngAfterMap,
     events: [

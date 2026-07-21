@@ -5,15 +5,22 @@ export type ExpeditionHeroSpec = {
   readonly archetypeId: string;
 };
 
+/** Same shape as ExpeditionHeroSpec today; kept as its own alias since enemy stat blocks are likely to diverge later. */
+export type ExpeditionEnemySpec = {
+  readonly id: EntityId;
+  readonly archetypeId: string;
+};
+
 export type StartExpeditionCommand = {
   readonly type: "StartExpedition";
   readonly siteId: EntityId;
   /**
    * Milestone 1 has no persistent hero roster/creation system yet, so the command carries enough
    * to instantiate heroes from content.archetypes directly rather than referencing pre-existing
-   * entities.
+   * entities. Enemies are instantiated the same way, from the same archetype pool.
    */
   readonly heroes: readonly ExpeditionHeroSpec[];
+  readonly enemies: readonly ExpeditionEnemySpec[];
 };
 
 export type HeroMoveCommand = {

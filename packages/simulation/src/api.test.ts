@@ -16,6 +16,7 @@ const emptyContent: ContentBundle = {
     actionsPerHero: 2,
     baseMoveTilesPerAction: 4,
     baseHeroHp: 10,
+    baseEnemyHp: 8,
     basicMeleeRangeTiles: 1,
     basicRangedRangeTiles: 6,
     basicAttackDamage: 3,
@@ -63,7 +64,7 @@ describe("applyCommand", () => {
     const result = applyCommand(
       state,
       rng,
-      { type: "HeroAttack", heroId: "hero-1", actionId: "basicMeleeAttack", targetId: "enemy-1" },
+      { type: "ChooseTrait", heroId: "hero-1", traitId: "iron-skin" },
       emptyContent,
     );
     expect(result.events).toEqual([]);
@@ -75,7 +76,12 @@ describe("applyCommand", () => {
 
 describe("applyCommand StartExpedition", () => {
   it("same seed and siteId produce the same generated map", () => {
-    const command = { type: "StartExpedition", siteId: "site-alpha", heroes: [] } as const;
+    const command = {
+      type: "StartExpedition",
+      siteId: "site-alpha",
+      heroes: [],
+      enemies: [],
+    } as const;
 
     const a = createInitialState("map-seed", emptyContent);
     const resultA = applyCommand(a.state, a.rng, command, emptyContent);
@@ -92,13 +98,13 @@ describe("applyCommand StartExpedition", () => {
     const resultAlpha = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-alpha", heroes: [] },
+      { type: "StartExpedition", siteId: "site-alpha", heroes: [], enemies: [] },
       emptyContent,
     );
     const resultBeta = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-beta", heroes: [] },
+      { type: "StartExpedition", siteId: "site-beta", heroes: [], enemies: [] },
       emptyContent,
     );
 
@@ -110,7 +116,7 @@ describe("applyCommand StartExpedition", () => {
     const result = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-gamma", heroes: [] },
+      { type: "StartExpedition", siteId: "site-gamma", heroes: [], enemies: [] },
       emptyContent,
     );
 
@@ -130,13 +136,13 @@ describe("applyCommand StartExpedition", () => {
     const first = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-delta", heroes: [] },
+      { type: "StartExpedition", siteId: "site-delta", heroes: [], enemies: [] },
       emptyContent,
     );
     const second = applyCommand(
       first.state,
       first.rng,
-      { type: "StartExpedition", siteId: "site-epsilon", heroes: [] },
+      { type: "StartExpedition", siteId: "site-epsilon", heroes: [], enemies: [] },
       emptyContent,
     );
 

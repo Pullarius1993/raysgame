@@ -1,5 +1,6 @@
 export { applyCommand, createInitialState, deserializeState, serializeState } from "./api.js";
 export { canonicalStringify } from "./canonicalSerialize.js";
+export { resolveEnemyPhase } from "./enemyAi/resolveEnemyPhase.js";
 export { manhattanDistance } from "./manhattanDistance.js";
 export { generateTacticalMap } from "./mapGeneration/index.js";
 export { hasLineOfSight } from "./pathfinding/lineOfSight.js";
@@ -14,10 +15,11 @@ export {
   type RngState,
   serializeRngState,
 } from "./rng/index.js";
-export type { Command, ExpeditionHeroSpec } from "./types/command.js";
+export type { Command, ExpeditionEnemySpec, ExpeditionHeroSpec } from "./types/command.js";
 export type { ContentBundle } from "./types/contentBundle.js";
 export type { DomainEvent } from "./types/domainEvent.js";
 export type { EncounterPhase, EncounterState } from "./types/encounter.js";
+export type { Enemy, EnemyStatus } from "./types/enemy.js";
 export type { Hero, HeroStatus } from "./types/hero.js";
 export type { EntityId, TileCoord } from "./types/ids.js";
 export type { CommandRejection, CommandRejectionReason } from "./types/rejection.js";

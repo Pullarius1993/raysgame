@@ -43,6 +43,9 @@ export function handleHeroMove(
   if (!hero) {
     return reject("UnknownEntity", `No hero with id "${command.heroId}" in the active encounter.`);
   }
+  if (hero.status !== "Active") {
+    return reject("NoActionsRemaining", `Hero "${hero.id}" is ${hero.status} and cannot act.`);
+  }
   if (hero.actionsRemaining < 1) {
     return reject("NoActionsRemaining", `Hero "${hero.id}" has no actions remaining this phase.`);
   }

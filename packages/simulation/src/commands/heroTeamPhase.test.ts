@@ -36,6 +36,7 @@ const openMapContent: ContentBundle = {
     actionsPerHero: 2,
     baseMoveTilesPerAction: 4,
     baseHeroHp: 10,
+    baseEnemyHp: 8,
     basicMeleeRangeTiles: 1,
     basicRangedRangeTiles: 6,
     basicAttackDamage: 3,
@@ -83,6 +84,7 @@ function startFourHeroExpedition(seed: string) {
         { id: "hero-3", archetypeId: "tester" },
         { id: "hero-4", archetypeId: "tester" },
       ],
+      enemies: [],
     },
     openMapContent,
   );
@@ -233,30 +235,52 @@ describe("Hero Team Phase", () => {
     expect(result.rejection?.reason).toBe("UnreachableTile");
   });
 
-  it("EndHeroTeamPhase transitions phase and HeroMove is rejected afterward", () => {
+  it("EndHeroTeamPhase resolves the Enemy Phase synchronously and returns to HeroTeam for the next round", () => {
     const started = startFourHeroExpedition("hero-team-seed-6");
-    const ended = applyCommand(
+    const hero1 = started.state.encounter?.heroes.find((h) => h.id === "hero-1");
+    if (!hero1) throw new Error("expected hero-1 to exist");
+
+    const moved = applyCommand(
       started.state,
       started.rng,
+      {
+        type: "HeroMove",
+        heroId: "hero-1",
+        destination: { x: hero1.position.x, y: hero1.position.y + 1 },
+      },
+      openMapContent,
+    );
+    expect(moved.state.encounter?.heroes.find((h) => h.id === "hero-1")?.actionsRemaining).toBe(1);
+
+    const ended = applyCommand(
+      moved.state,
+      moved.rng,
       { type: "EndHeroTeamPhase" },
       openMapContent,
     );
     expect(ended.rejection).toBeUndefined();
-    expect(ended.state.encounter?.phase).toBe("EnemyPhase");
+    // No enemies in this fixture, so the Enemy Phase does nothing and control returns straight to
+    // HeroTeam for round 2 with actions reset - there is no client-facing "EnemyPhaseComplete" step.
+    expect(ended.state.encounter?.phase).toBe("HeroTeam");
+    expect(ended.state.encounter?.roundNumber).toBe(2);
+    expect(ended.state.encounter?.heroes.find((h) => h.id === "hero-1")?.actionsRemaining).toBe(2);
 
-    const hero1 = started.state.encounter?.heroes.find((h) => h.id === "hero-1");
-    if (!hero1) throw new Error("expected hero-1 to exist");
-
-    const blockedMove = applyCommand(
+    const nextRoundMove = applyCommand(
       ended.state,
       ended.rng,
       {
         type: "HeroMove",
         heroId: "hero-1",
-        destination: { x: hero1.position.x + 1, y: hero1.position.y },
+        destination: { x: hero1.position.x, y: hero1.position.y + 2 },
       },
       openMapContent,
     );
-    expect(blockedMove.rejection?.reason).toBe("WrongPhase");
+    expect(nextRoundMove.rejection).toBeUndefined();
+  });
+
+  it("rejects EndHeroTeamPhase when no encounter is active", () => {
+    const { state, rng } = createInitialState("hero-team-seed-7", openMapContent);
+    const result = applyCommand(state, rng, { type: "EndHeroTeamPhase" }, openMapContent);
+    expect(result.rejection?.reason).toBe("WrongPhase");
   });
 });

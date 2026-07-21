@@ -142,10 +142,30 @@ Vertical slices, each landing with its own tests from the required-tests list in
    line-of-sight tests, and integration tests proving each spell's terrain-dependent outcome
    (ignite-vs-no-op, extinguish-vs-no-op, destroy-cover-vs-no-op, trigger-hazard-vs-no-op) plus
    the equivalent HeroInteract coverage. 64/64 tests passing repo-wide.
-4. **Enemy Phase AI + HeroAttack + round resolution** — deterministic, data-driven, runs after
-   `EndHeroTeamPhase` (never trusts a client-supplied "phase complete"). Also where `HeroAttack`
-   lands (needs enemies to target) and where `propagateFire` gets wired into automatic per-round
-   ticking.
+4. **Enemy Phase AI + HeroAttack + round resolution** — DONE. Key design resolution: there is no
+   client-driven "EnemyPhaseComplete" command (docs/MILESTONE-01.md explicitly forbids trusting
+   one), so `EndHeroTeamPhase` now resolves the entire Enemy Phase and Round Resolution
+   synchronously in a single deterministic call, then hands control straight back to `HeroTeam` for
+   the next round with actions reset — `"EnemyPhase"` stays in the `EncounterPhase` union for
+   forward compatibility but is never actually the resting state between commands in Milestone 1.
+   `StartExpeditionCommand` gained `enemies: {id, archetypeId}[]` (same pattern as heroes: no
+   persistent roster/encounter-template system exists yet, so the command carries enough to
+   instantiate enemies from `content.archetypes`); enemies spawn from the *tail* of the passable-
+   tile scan order (heroes from the front), guaranteeing non-overlapping spawns. `combatDefaults`
+   gained `baseEnemyHp`. `resolveEnemyPhase` is a pure, deterministic, data-driven function (no rng
+   consumed — targeting/movement are fully tie-broken by distance then coordinate): each living
+   enemy, processed in sorted-id order, attacks the nearest Active hero if in melee range+LOS
+   (`AttackResolved`, `HeroDowned` on hp reaching 0), otherwise moves toward the nearest Active hero
+   via the same BFS reachability used for hero movement. Downed heroes are excluded from enemy
+   targeting. `propagateFire` is now wired into every round's resolution automatically. `HeroAttack`
+   is implemented (melee/ranged, archetype-grant + range + LOS validated, flat
+   `combatDefaults.basicAttackDamage`, `EnemyDefeated` emitted on kill) — the enemy target type it
+   needed now exists. Added a defensive `hero.status !== "Active"` guard to `HeroMove`/
+   `HeroUseAbility`/`HeroInteract`/`HeroAttack` so a Downed hero can't act even after its
+   `actionsRemaining` resets next round (full death-save resolution is still Slice 5's job).
+   Tests landed: enemy spawn/positioning, `HeroAttack` damage/kill/range/grant coverage,
+   `resolveEnemyPhase` attack-vs-move-vs-downed-vs-multi-enemy-determinism coverage, and an
+   end-to-end `EndHeroTeamPhase` round-transition test. 77/77 tests passing repo-wide.
 5. **Downed state + hybrid death saves** — uses `combatDefaults.deathSave` exclusively (no scattered
    constants), forked `"combat"` RNG stream.
    Tests: `downed_hero_stabilizes_after_three_successes`, `downed_hero_dies_after_three_failures`,

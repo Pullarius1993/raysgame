@@ -74,4 +74,20 @@ export const archetypes: readonly ArchetypeDef[] = [
         "Elemental caster whose spells interact with fire, cover, and unstable ground differently depending on terrain.",
     },
   },
+  {
+    id: "marauder",
+    name: "Marauder",
+    baseStats: [
+      { stat: "power", value: 4 },
+      { stat: "defense", value: 3 },
+      { stat: "speed", value: 3 },
+      { stat: "resolve", value: 3 },
+      { stat: "perception", value: 4 },
+    ],
+    startingActions: ["move", "basicMeleeAttack"],
+    traitPoolTags: ["Combat"],
+    presentation: {
+      description: "Simple hostile enemy archetype for the Milestone 1 Enemy Phase AI.",
+    },
+  },
 ];
