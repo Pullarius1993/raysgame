@@ -17,9 +17,13 @@ Start here:
 
 ## Status
 
-Scaffold complete: monorepo, strict TypeScript/Vitest/Zod/Biome, RNG, canonical serialization,
-Command/DomainEvent contracts, and golden Milestone 1 content fixtures are implemented and tested.
-No gameplay reducer logic exists yet — see `docs/MILESTONE-01-PLAN.md` for what's next.
+**Milestone 1 complete.** Deterministic tactical map generation, the Hero Team Phase action economy,
+data-driven spell effects with per-terrain interaction, Enemy Phase AI, `HeroAttack`, hybrid death
+saves, permanent injuries, an XP/leveling system driving a weighted trait draw, automatic story
+outcome resolution (Advance/Stall/Regress), and save/load are all implemented and tested headlessly
+(133 tests, zero rendering dependencies). See `docs/MILESTONE-01-PLAN.md` §6 for the full
+slice-by-slice breakdown. No `apps/client` rendering exists yet — that's next, once a milestone
+plan for it is scoped.
 
 ## Development
 
