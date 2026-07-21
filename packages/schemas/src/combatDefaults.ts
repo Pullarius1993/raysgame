@@ -33,6 +33,12 @@ export const CombatDefaultsSchema = z.object({
     choiceCount: z.number().int().positive(),
   }),
 
+  leveling: z.object({
+    xpPerEnemyDefeated: z.number().int().positive(),
+    /** Flat per-level XP threshold for Milestone 1; a real curve is a later-milestone balance concern. */
+    xpPerLevel: z.number().int().positive(),
+  }),
+
   mapGeneration: z.object({
     width: z.number().int().positive(),
     height: z.number().int().positive(),

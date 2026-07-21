@@ -58,6 +58,7 @@ const openMapContent: ContentBundle = {
       additionalDamageWhileDownedAutoFailures: 1,
     },
     traitDraw: { choiceCount: 3 },
+    leveling: { xpPerEnemyDefeated: 25, xpPerLevel: 100 },
     // Zeroed obstacle counts make reachability deterministic and easy to reason about in tests.
     mapGeneration: {
       width: 12,

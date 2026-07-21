@@ -201,10 +201,29 @@ Vertical slices, each landing with its own tests from the required-tests list in
    Tests landed: `injury_definition_applies_expected_body_state` (stat deltas + injuryIds), the
    disabled-action wiring, deterministic/slot-avoidance/fallback coverage for the picker, and an
    end-to-end `EndHeroTeamPhase` stabilize→injury integration test. 98/98 tests passing.
-7. **Weighted trait draw** on level-up, forked `"trait-draw"` RNG stream, using the 6 golden traits.
-   Tests: `trait_draw_returns_three_distinct_eligible_traits`,
+7. **Weighted trait draw on an XP/leveling system** — DONE, revised per direction mid-slice: the
+   trait draw is no longer tied to stabilizing from Downed (that stays purely an injury trigger);
+   it now fires from leveling up. `combatDefaults.leveling` gains `xpPerEnemyDefeated` (25) and a
+   flat `xpPerLevel` threshold (100) — a real per-monster XP table or curved leveling formula is
+   more than Milestone 1 needs. `Hero` gains `xp`, `level`, `traitIds`, `pendingTraitOfferIds`.
+   `HeroAttack` awards xp to the killer on a kill; `awardXpToHero` loops (handling multiple level-ups
+   from one large award), and each level-up calls `drawTraitChoices` and stores the offer on the
+   hero. `drawTraitChoices` implements the locked degenerate-pool rule exactly (>=3 eligible → draw
+   3 weighted without replacement; 1-2 → return all; 0 → `NoEligibleTraits`, non-crashing).
+   Eligibility checks `maxStacks`, `exclusions`, and `requirements` against `computeHeroTags` (the
+   hero's archetype tag plus any `grantedTraitPoolTags` from carried injuries — the concrete
+   mechanism behind "injuries create alternate build opportunities"). Weight = `baseWeight` +
+   matching `weightInfluences`, clamped to 0, with uniform fallback if all weights are 0.
+   `ChooseTrait` validates the traitId was actually offered, applies `combatModifiers` onto the
+   hero's stat bag (same mechanism as injury `statModifiers`), and emits `TraitChosen` with the
+   full offer list. `isActionGrantedToHero` replaces the old archetype-only grant check in
+   `HeroAttack`/`HeroUseAbility` so trait-`grantedActions` (e.g. Precise Strike) actually work. Adds
+   `XpAwarded`/`HeroLeveledUp` to the domain event catalog.
+   Tests landed: `trait_draw_returns_three_distinct_eligible_traits`,
    `trait_draw_returns_all_when_pool_has_fewer_than_three`,
-   `trait_draw_returns_no_eligible_traits_when_pool_is_empty`.
+   `trait_draw_returns_no_eligible_traits_when_pool_is_empty`, eligibility/weighting/determinism
+   coverage, `ChooseTrait` end-to-end, and an XP/level-up/trait-offer integration test through
+   `HeroAttack`. 118/118 tests passing.
 8. **Story outcome** (Advance/Stall/Regress) applied after expedition completion.
 9. **Save/load** wired end-to-end through `packages/persistence` against real (non-empty)
    canonical state.

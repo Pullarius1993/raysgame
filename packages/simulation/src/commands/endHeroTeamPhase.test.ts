@@ -75,6 +75,7 @@ const content: ContentBundle = {
       additionalDamageWhileDownedAutoFailures: 1,
     },
     traitDraw: { choiceCount: 3 },
+    leveling: { xpPerEnemyDefeated: 25, xpPerLevel: 100 },
     mapGeneration: {
       width: 12,
       height: 12,

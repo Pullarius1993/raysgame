@@ -1,5 +1,6 @@
 import { applyDamageWhileDowned } from "../deathSave/index.js";
 import { assertNever } from "../exhaustive.js";
+import { isActionGrantedToHero } from "../hero/index.js";
 import { isActionDisabledByInjury } from "../injury/index.js";
 import { manhattanDistance } from "../manhattanDistance.js";
 import { hasLineOfSight } from "../pathfinding/lineOfSight.js";
@@ -61,8 +62,7 @@ export function handleHeroUseAbility(
     return reject("UnknownEntity", `Unknown ability actionId "${command.actionId}".`);
   }
 
-  const archetype = content.archetypes.find((candidate) => candidate.id === hero.archetypeId);
-  if (!archetype || !archetype.startingActions.includes(action.id)) {
+  if (!isActionGrantedToHero(hero, action.id, content)) {
     return reject(
       "UnknownEntity",
       `Hero "${hero.id}" does not have access to ability "${action.id}".`,

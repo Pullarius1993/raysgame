@@ -1,4 +1,5 @@
 import { canonicalStringify } from "./canonicalSerialize.js";
+import { handleChooseTrait } from "./commands/chooseTrait.js";
 import { handleEndHeroTeamPhase } from "./commands/endHeroTeamPhase.js";
 import { handleHeroAttack } from "./commands/heroAttack.js";
 import { handleHeroInteract } from "./commands/heroInteract.js";
@@ -39,12 +40,6 @@ export function applyCommand(
   rng: RngState;
   rejection?: CommandRejection;
 } {
-  const notImplemented = (message: string): CommandRejection => ({
-    rejected: true,
-    reason: "NotImplemented",
-    message,
-  });
-
   switch (command.type) {
     case "StartExpedition":
       return handleStartExpedition(state, rng, command, content);
@@ -59,12 +54,7 @@ export function applyCommand(
     case "EndHeroTeamPhase":
       return handleEndHeroTeamPhase(state, rng, content);
     case "ChooseTrait":
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: notImplemented("ChooseTrait not yet implemented"),
-      };
+      return handleChooseTrait(state, rng, command, content);
     default:
       return assertNever(command);
   }

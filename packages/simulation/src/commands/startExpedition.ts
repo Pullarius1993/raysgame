@@ -111,6 +111,10 @@ export function handleStartExpedition(
     deathSaveFailures: 0,
     stats: initialStats(spec.archetypeId),
     injuryIds: [],
+    traitIds: [],
+    pendingTraitOfferIds: [],
+    xp: 0,
+    level: 1,
   }));
 
   const enemies: Enemy[] = command.enemies.map((spec, index) => ({

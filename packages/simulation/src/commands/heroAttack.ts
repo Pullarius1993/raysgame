@@ -1,10 +1,13 @@
+import { isActionGrantedToHero } from "../hero/index.js";
 import { isActionDisabledByInjury } from "../injury/index.js";
+import { awardXpToHero } from "../leveling/index.js";
 import { manhattanDistance } from "../manhattanDistance.js";
 import { hasLineOfSight } from "../pathfinding/lineOfSight.js";
 import type { RngState } from "../rng/index.js";
 import type { HeroAttackCommand } from "../types/command.js";
 import type { ContentBundle } from "../types/contentBundle.js";
 import type { DomainEvent } from "../types/domainEvent.js";
+import type { Hero } from "../types/hero.js";
 import type { SimulationState } from "../types/simulationState.js";
 import type { CommandResult } from "./types.js";
 
@@ -49,9 +52,7 @@ export function handleHeroAttack(
   if (!action || (action.kind !== "MeleeAttack" && action.kind !== "RangedAttack")) {
     return reject("UnknownEntity", `Unknown attack actionId "${command.actionId}".`);
   }
-
-  const archetype = content.archetypes.find((candidate) => candidate.id === hero.archetypeId);
-  if (!archetype || !archetype.startingActions.includes(action.id)) {
+  if (!isActionGrantedToHero(hero, action.id, content)) {
     return reject(
       "UnknownEntity",
       `Hero "${hero.id}" does not have access to attack "${action.id}".`,
@@ -98,8 +99,24 @@ export function handleHeroAttack(
       targetRemainingHp,
     },
   ];
+
+  let attackingHero: Hero = {
+    ...hero,
+    actionsRemaining: hero.actionsRemaining - action.actionPointCost,
+  };
+  let workingRng = rng;
+
   if (targetRemainingHp <= 0) {
     events.push({ type: "EnemyDefeated", enemyId: target.id, killedByHeroId: hero.id });
+    const xpOutcome = awardXpToHero(
+      attackingHero,
+      content.combatDefaults.leveling.xpPerEnemyDefeated,
+      content,
+      workingRng,
+    );
+    attackingHero = xpOutcome.hero;
+    workingRng = xpOutcome.rng;
+    events.push(...xpOutcome.events);
   }
 
   return {
@@ -108,12 +125,7 @@ export function handleHeroAttack(
       encounter: {
         ...state.encounter,
         heroes: state.encounter.heroes.map((candidate) =>
-          candidate.id === hero.id
-            ? {
-                ...candidate,
-                actionsRemaining: candidate.actionsRemaining - action.actionPointCost,
-              }
-            : candidate,
+          candidate.id === hero.id ? attackingHero : candidate,
         ),
         enemies: state.encounter.enemies.map((candidate) =>
           candidate.id === target.id
@@ -126,7 +138,7 @@ export function handleHeroAttack(
         ),
       },
     },
-    rng,
+    rng: workingRng,
     events,
   };
 }

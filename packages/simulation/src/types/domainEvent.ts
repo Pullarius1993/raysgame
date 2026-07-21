@@ -116,6 +116,19 @@ export type EnemyMovedEvent = {
   readonly to: TileCoord;
 };
 
+export type XpAwardedEvent = {
+  readonly type: "XpAwarded";
+  readonly heroId: EntityId;
+  readonly amount: number;
+  readonly totalXp: number;
+};
+
+export type HeroLeveledUpEvent = {
+  readonly type: "HeroLeveledUp";
+  readonly heroId: EntityId;
+  readonly newLevel: number;
+};
+
 export type DomainEvent =
   | MapGeneratedEvent
   | HeroMovedEvent
@@ -129,4 +142,6 @@ export type DomainEvent =
   | StoryOutcomeSetEvent
   | AbilityEffectAppliedEvent
   | EnemyDefeatedEvent
-  | EnemyMovedEvent;
+  | EnemyMovedEvent
+  | XpAwardedEvent
+  | HeroLeveledUpEvent;

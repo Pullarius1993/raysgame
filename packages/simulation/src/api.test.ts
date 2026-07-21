@@ -38,6 +38,7 @@ const emptyContent: ContentBundle = {
       additionalDamageWhileDownedAutoFailures: 1,
     },
     traitDraw: { choiceCount: 3 },
+    leveling: { xpPerEnemyDefeated: 25, xpPerLevel: 100 },
     mapGeneration: {
       width: 12,
       height: 12,
@@ -59,7 +60,7 @@ describe("createInitialState", () => {
 });
 
 describe("applyCommand", () => {
-  it("is exhaustive over the Command union and rejects still-unimplemented commands", () => {
+  it("is exhaustive over the Command union: every variant is handled without an active encounter", () => {
     const { state, rng } = createInitialState("cmd-seed", emptyContent);
     const result = applyCommand(
       state,
@@ -68,7 +69,7 @@ describe("applyCommand", () => {
       emptyContent,
     );
     expect(result.events).toEqual([]);
-    expect(result.rejection?.reason).toBe("NotImplemented");
+    expect(result.rejection?.reason).toBe("WrongPhase");
     expect(result.state).toBe(state);
     expect(result.rng).toBe(rng);
   });

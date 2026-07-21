@@ -62,6 +62,7 @@ const content: ContentBundle = {
       additionalDamageWhileDownedAutoFailures: 1,
     },
     traitDraw: { choiceCount: 3 },
+    leveling: { xpPerEnemyDefeated: 25, xpPerLevel: 100 },
     mapGeneration: {
       width: 12,
       height: 12,
@@ -86,6 +87,10 @@ function hero(overrides: Partial<Hero> = {}): Hero {
     deathSaveFailures: 0,
     stats: {},
     injuryIds: [],
+    traitIds: [],
+    pendingTraitOfferIds: [],
+    xp: 0,
+    level: 1,
     ...overrides,
   };
 }

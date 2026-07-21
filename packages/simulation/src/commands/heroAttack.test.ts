@@ -76,6 +76,7 @@ const combatContent: ContentBundle = {
       additionalDamageWhileDownedAutoFailures: 1,
     },
     traitDraw: { choiceCount: 3 },
+    leveling: { xpPerEnemyDefeated: 25, xpPerLevel: 100 },
     mapGeneration: {
       width: 12,
       height: 12,
@@ -195,5 +196,63 @@ describe("HeroAttack", () => {
     );
     expect(result.rejection).toBeUndefined();
     expect(result.state.encounter?.heroes.find((h) => h.id === "hero-1")?.actionsRemaining).toBe(1);
+  });
+
+  it("awards xp for a kill and levels up + offers traits once the threshold is crossed", () => {
+    const started = startEncounter("attack-seed-5", 1, 1);
+    const encounter = started.state.encounter;
+    const enemy = encounter?.enemies[0];
+    const hero = encounter?.heroes[0];
+    if (!encounter || !enemy || !hero) throw new Error("expected hero and enemy");
+    const prepared = {
+      ...started.state,
+      encounter: {
+        ...encounter,
+        heroes: encounter.heroes.map((h) => (h.id === hero.id ? { ...h, xp: 80 } : h)),
+        enemies: [
+          { ...enemy, position: { x: hero.position.x + 1, y: hero.position.y }, currentHp: 1 },
+        ],
+      },
+    };
+
+    const result = applyCommand(
+      prepared,
+      started.rng,
+      { type: "HeroAttack", heroId: "hero-1", actionId: "basicMeleeAttack", targetId: "enemy-1" },
+      combatContent,
+    );
+
+    expect(result.rejection).toBeUndefined();
+    expect(result.events.some((e) => e.type === "XpAwarded")).toBe(true);
+    expect(result.events.some((e) => e.type === "HeroLeveledUp")).toBe(true);
+    const updatedHero = result.state.encounter?.heroes.find((h) => h.id === "hero-1");
+    // 80 + 25 xp = 105, crosses the 100 threshold: level 2, 5 xp remaining.
+    expect(updatedHero?.level).toBe(2);
+    expect(updatedHero?.xp).toBe(5);
+  });
+
+  it("does not award xp when the attack does not kill the target", () => {
+    const started = startEncounter("attack-seed-6", 1, 1);
+    const encounter = started.state.encounter;
+    const enemy = encounter?.enemies[0];
+    const hero = encounter?.heroes[0];
+    if (!encounter || !enemy || !hero) throw new Error("expected hero and enemy");
+    const prepared = {
+      ...started.state,
+      encounter: {
+        ...encounter,
+        enemies: [
+          { ...enemy, position: { x: hero.position.x + 1, y: hero.position.y }, currentHp: 100 },
+        ],
+      },
+    };
+
+    const result = applyCommand(
+      prepared,
+      started.rng,
+      { type: "HeroAttack", heroId: "hero-1", actionId: "basicMeleeAttack", targetId: "enemy-1" },
+      combatContent,
+    );
+    expect(result.events.some((e) => e.type === "XpAwarded")).toBe(false);
   });
 });
