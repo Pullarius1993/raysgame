@@ -32,4 +32,13 @@ export const combatDefaults: CombatDefaults = {
   traitDraw: {
     choiceCount: 3,
   },
+
+  mapGeneration: {
+    width: 12,
+    height: 12,
+    wallDensityBasisPoints: 1800,
+    coverObjectCount: 4,
+    collapsingFloorTileCount: 1,
+    flammablePatchSize: 5,
+  },
 };

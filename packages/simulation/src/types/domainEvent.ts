@@ -1,10 +1,13 @@
 import type { EntityId, TileCoord } from "./ids.js";
+import type { Tile } from "./tile.js";
 
 export type MapGeneratedEvent = {
   readonly type: "MapGenerated";
+  /** Descriptor of what produced this map, e.g. the expedition's siteId. Not the Chronicle root seed. */
   readonly seed: string;
   readonly width: number;
   readonly height: number;
+  readonly tiles: readonly Tile[];
 };
 
 export type HeroMovedEvent = {

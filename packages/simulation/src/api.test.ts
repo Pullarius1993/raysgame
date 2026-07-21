@@ -37,6 +37,14 @@ const emptyContent: ContentBundle = {
       additionalDamageWhileDownedAutoFailures: 1,
     },
     traitDraw: { choiceCount: 3 },
+    mapGeneration: {
+      width: 12,
+      height: 12,
+      wallDensityBasisPoints: 1800,
+      coverObjectCount: 4,
+      collapsingFloorTileCount: 1,
+      flammablePatchSize: 5,
+    },
   },
 };
 
@@ -50,13 +58,85 @@ describe("createInitialState", () => {
 });
 
 describe("applyCommand", () => {
-  it("is exhaustive over the Command union and rejects as NotImplemented in the scaffold", () => {
+  it("is exhaustive over the Command union and rejects unimplemented commands", () => {
     const { state, rng } = createInitialState("cmd-seed", emptyContent);
     const result = applyCommand(state, rng, { type: "EndHeroTeamPhase" }, emptyContent);
     expect(result.events).toEqual([]);
     expect(result.rejection?.reason).toBe("NotImplemented");
     expect(result.state).toBe(state);
     expect(result.rng).toBe(rng);
+  });
+});
+
+describe("applyCommand StartExpedition", () => {
+  it("same seed and siteId produce the same generated map", () => {
+    const command = { type: "StartExpedition", siteId: "site-alpha", heroIds: [] } as const;
+
+    const a = createInitialState("map-seed", emptyContent);
+    const resultA = applyCommand(a.state, a.rng, command, emptyContent);
+
+    const b = createInitialState("map-seed", emptyContent);
+    const resultB = applyCommand(b.state, b.rng, command, emptyContent);
+
+    expect(resultA.state.activeMap).toEqual(resultB.state.activeMap);
+    expect(resultA.events).toEqual(resultB.events);
+  });
+
+  it("a different siteId produces a different map from the same seed", () => {
+    const { state, rng } = createInitialState("map-seed-2", emptyContent);
+    const resultAlpha = applyCommand(
+      state,
+      rng,
+      { type: "StartExpedition", siteId: "site-alpha", heroIds: [] },
+      emptyContent,
+    );
+    const resultBeta = applyCommand(
+      state,
+      rng,
+      { type: "StartExpedition", siteId: "site-beta", heroIds: [] },
+      emptyContent,
+    );
+
+    expect(resultAlpha.state.activeMap).not.toEqual(resultBeta.state.activeMap);
+  });
+
+  it("emits a MapGenerated event carrying the full tile grid", () => {
+    const { state, rng } = createInitialState("map-seed-3", emptyContent);
+    const result = applyCommand(
+      state,
+      rng,
+      { type: "StartExpedition", siteId: "site-gamma", heroIds: [] },
+      emptyContent,
+    );
+
+    expect(result.rejection).toBeUndefined();
+    expect(result.events).toHaveLength(1);
+    const [event] = result.events;
+    expect(event?.type).toBe("MapGenerated");
+    if (event?.type === "MapGenerated") {
+      expect(event.width).toBe(12);
+      expect(event.height).toBe(12);
+      expect(event.tiles).toHaveLength(12 * 12);
+    }
+  });
+
+  it("rejects starting a second expedition while one is already active", () => {
+    const { state, rng } = createInitialState("map-seed-4", emptyContent);
+    const first = applyCommand(
+      state,
+      rng,
+      { type: "StartExpedition", siteId: "site-delta", heroIds: [] },
+      emptyContent,
+    );
+    const second = applyCommand(
+      first.state,
+      first.rng,
+      { type: "StartExpedition", siteId: "site-epsilon", heroIds: [] },
+      emptyContent,
+    );
+
+    expect(second.rejection?.reason).toBe("WrongPhase");
+    expect(second.state).toBe(first.state);
   });
 });
 

@@ -1,4 +1,5 @@
 import { canonicalStringify } from "./canonicalSerialize.js";
+import { handleStartExpedition } from "./commands/startExpedition.js";
 import { assertNever } from "./exhaustive.js";
 import { type RngState, createRngFromSeed } from "./rng/index.js";
 import type { Command } from "./types/command.js";
@@ -12,7 +13,7 @@ export function createInitialState(
   _content: ContentBundle,
 ): { state: SimulationState; rng: RngState } {
   return {
-    state: { schemaVersion: 1, internal: {} },
+    state: { schemaVersion: 1, activeMap: null },
     rng: createRngFromSeed(seed),
   };
 }
@@ -26,7 +27,7 @@ export function applyCommand(
   state: SimulationState,
   rng: RngState,
   command: Command,
-  _content: ContentBundle,
+  content: ContentBundle,
 ): {
   state: SimulationState;
   events: readonly DomainEvent[];
@@ -41,12 +42,7 @@ export function applyCommand(
 
   switch (command.type) {
     case "StartExpedition":
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: notImplemented("StartExpedition not yet implemented"),
-      };
+      return handleStartExpedition(state, rng, command, content);
     case "HeroMove":
       return { state, rng, events: [], rejection: notImplemented("HeroMove not yet implemented") };
     case "HeroAttack":

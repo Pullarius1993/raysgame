@@ -78,22 +78,28 @@ type CommandRejection = { rejected: true; reason: CommandRejectionReason; messag
 throwing, so callers (server, tests, tools) get a typed, serializable outcome and rejected commands
 never partially mutate state — the returned `state`/`rng` are always the pre-command values.
 
-## 5. Open design choice flagged during scaffolding
+## 5. Open design choices (resolved)
 
-`CLAUDE.md`'s content-linking checklist mentions rejecting unknown trait "category" ids, but
-`docs/CONTRACTS.md`'s `ContentBundle` type has no `categories` array. I introduced a small fixed
-registry (`packages/content/src/data/categories.ts`: Combat/Utility/Social/Survival/Leadership/
-Physical) that the linker checks against. **Please confirm this is right**, or tell me categories
-should instead be an open string set (no linking) or a content-authored list added to
-`ContentBundle`.
+- **Trait categories**: kept the fixed registry (`packages/content/src/data/categories.ts`:
+  Combat/Utility/Social/Survival/Leadership/Physical), linter-checked.
+- **Tactical map size**: 12×12, data-driven via `combatDefaults.mapGeneration` (see slice 1 below).
+- **Three environmental interactions**: fire spread, destructible cover, collapsing/hazard floor
+  tile. Placement is generated in slice 1; propagation/trigger behavior lands in slice 3.
 
-## 6. Milestone 1 implementation plan (next PR, after approval)
+## 6. Milestone 1 implementation plan (progress tracked here)
 
 Vertical slices, each landing with its own tests from the required-tests list in
 `docs/MILESTONE-01.md`:
 
-1. **Deterministic map generation** — square grid, `MapGenerated` event.
-   Tests: `same_seed_generates_same_map`, `property_map_is_always_connected`.
+1. **Deterministic map generation** — DONE. Square grid (12×12, `combatDefaults.mapGeneration`),
+   perimeter walls, connectivity-guarded interior walls and cover objects (BFS reachability check
+   reverts any placement that would disconnect the floor graph), one flammable patch, one
+   collapsing-floor tile. `StartExpedition` forks the rng as `world-generation:<siteId>`, generates
+   the map, stores it on `SimulationState.activeMap`, and emits `MapGenerated` with the full tile
+   grid. Rejects a second `StartExpedition` while a map is already active (`WrongPhase`).
+   Tests landed: `same_seed_generates_same_map` (same seed+siteId → identical grid),
+   `property_map_is_always_connected` (100-run fast-check property over random seeds), plus
+   perimeter/feature-count/rejection coverage. 33/33 tests passing repo-wide.
 2. **Hero Team Phase core loop** — turn/phase state, 2-action economy, interleaved hero
    activation, `HeroMove`/`HeroMoved`.
    Tests: `hero_cannot_spend_more_than_two_actions`, `team_phase_allows_interleaved_hero_actions`,

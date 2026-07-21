@@ -1,5 +1,6 @@
 export { applyCommand, createInitialState, deserializeState, serializeState } from "./api.js";
 export { canonicalStringify } from "./canonicalSerialize.js";
+export { generateTacticalMap } from "./mapGeneration/index.js";
 export {
   createRngFromSeed,
   deserializeRngState,
@@ -15,3 +16,4 @@ export type { DomainEvent } from "./types/domainEvent.js";
 export type { EntityId, TileCoord } from "./types/ids.js";
 export type { CommandRejection, CommandRejectionReason } from "./types/rejection.js";
 export type { SimulationState } from "./types/simulationState.js";
+export type { Tile, TacticalMap, TileFeature, TileTerrain } from "./types/tile.js";

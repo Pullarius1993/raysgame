@@ -31,6 +31,17 @@ export const CombatDefaultsSchema = z.object({
   traitDraw: z.object({
     choiceCount: z.number().int().positive(),
   }),
+
+  mapGeneration: z.object({
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    /** Basis points (1/100 of a percent out of 10000) chance an interior tile becomes an impassable wall. */
+    wallDensityBasisPoints: z.number().int().min(0).max(10000),
+    coverObjectCount: z.number().int().nonnegative(),
+    collapsingFloorTileCount: z.number().int().nonnegative(),
+    /** Size of the single flammable patch (anchor tile plus orthogonal neighbors), capped at 5. */
+    flammablePatchSize: z.number().int().nonnegative(),
+  }),
 });
 
 export type CombatDefaults = z.infer<typeof CombatDefaultsSchema>;
