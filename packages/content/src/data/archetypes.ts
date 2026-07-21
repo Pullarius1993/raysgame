@@ -57,4 +57,21 @@ export const archetypes: readonly ArchetypeDef[] = [
     traitPoolTags: ["Utility", "Social"],
     presentation: { description: "Support archetype that stabilizes and treats the party." },
   },
+  {
+    id: "battlemage",
+    name: "Battlemage",
+    baseStats: [
+      { stat: "power", value: 5 },
+      { stat: "defense", value: 3 },
+      { stat: "speed", value: 4 },
+      { stat: "resolve", value: 5 },
+      { stat: "perception", value: 6 },
+    ],
+    startingActions: ["move", "emberBolt", "frostShard", "stoneBreaker", "earthquakeStomp"],
+    traitPoolTags: ["Combat", "Utility"],
+    presentation: {
+      description:
+        "Elemental caster whose spells interact with fire, cover, and unstable ground differently depending on terrain.",
+    },
+  },
 ];

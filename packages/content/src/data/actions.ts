@@ -9,6 +9,7 @@ export const actions: readonly ActionDef[] = [
     range: 4,
     requiresLineOfSight: false,
     resourceCosts: [],
+    effects: [],
   },
   {
     id: "basicMeleeAttack",
@@ -18,6 +19,7 @@ export const actions: readonly ActionDef[] = [
     range: 1,
     requiresLineOfSight: true,
     resourceCosts: [],
+    effects: [],
   },
   {
     id: "basicRangedAttack",
@@ -27,6 +29,7 @@ export const actions: readonly ActionDef[] = [
     range: 6,
     requiresLineOfSight: true,
     resourceCosts: [],
+    effects: [],
   },
   {
     id: "guardStance",
@@ -36,6 +39,7 @@ export const actions: readonly ActionDef[] = [
     range: 0,
     requiresLineOfSight: false,
     resourceCosts: [],
+    effects: [],
   },
   {
     id: "preciseStrike",
@@ -45,6 +49,7 @@ export const actions: readonly ActionDef[] = [
     range: 1,
     requiresLineOfSight: true,
     resourceCosts: [{ resourceId: "focus", amount: 1 }],
+    effects: [{ kind: "Damage", amount: 5, damageType: "physical" }],
   },
   {
     id: "fieldMedicine",
@@ -54,6 +59,7 @@ export const actions: readonly ActionDef[] = [
     range: 1,
     requiresLineOfSight: false,
     resourceCosts: [],
+    effects: [{ kind: "Heal", amount: 4 }],
   },
   {
     id: "basicInteract",
@@ -63,5 +69,51 @@ export const actions: readonly ActionDef[] = [
     range: 1,
     requiresLineOfSight: false,
     resourceCosts: [],
+    effects: [],
+  },
+  {
+    id: "emberBolt",
+    name: "Ember Bolt",
+    kind: "Ability",
+    actionPointCost: 1,
+    range: 5,
+    requiresLineOfSight: true,
+    resourceCosts: [{ resourceId: "focus", amount: 2 }],
+    // Deals damage to the target creature and, independently, may ignite the target tile if it's
+    // flammable -- same spell, different outcome depending on what terrain it lands on.
+    effects: [{ kind: "Damage", amount: 4, damageType: "fire" }, { kind: "Ignite" }],
+  },
+  {
+    id: "frostShard",
+    name: "Frost Shard",
+    kind: "Ability",
+    actionPointCost: 1,
+    range: 5,
+    requiresLineOfSight: true,
+    resourceCosts: [{ resourceId: "focus", amount: 2 }],
+    // Only interacts with terrain that's currently on fire; harmless to unlit flammable ground.
+    effects: [{ kind: "Damage", amount: 3, damageType: "cold" }, { kind: "Extinguish" }],
+  },
+  {
+    id: "stoneBreaker",
+    name: "Stone Breaker",
+    kind: "Ability",
+    actionPointCost: 1,
+    range: 1,
+    requiresLineOfSight: true,
+    resourceCosts: [{ resourceId: "focus", amount: 1 }],
+    // Only interacts with destructible cover; a no-op against open ground or non-destructible terrain.
+    effects: [{ kind: "Damage", amount: 2, damageType: "physical" }, { kind: "DestroyCover" }],
+  },
+  {
+    id: "earthquakeStomp",
+    name: "Earthquake Stomp",
+    kind: "Ability",
+    actionPointCost: 1,
+    range: 3,
+    requiresLineOfSight: false,
+    resourceCosts: [{ resourceId: "focus", amount: 2 }],
+    // Only interacts with an already-weakened (collapsing) floor tile; otherwise just the damage lands.
+    effects: [{ kind: "Damage", amount: 3, damageType: "physical" }, { kind: "TriggerHazard" }],
   },
 ];

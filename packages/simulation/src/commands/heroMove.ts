@@ -1,3 +1,4 @@
+import { manhattanDistance } from "../manhattanDistance.js";
 import { reachableTiles } from "../pathfinding/reachableTiles.js";
 import type { RngState } from "../rng/index.js";
 import { tileCoordKey } from "../tileCoordKey.js";
@@ -6,10 +7,6 @@ import type { ContentBundle } from "../types/contentBundle.js";
 import type { Hero } from "../types/hero.js";
 import type { SimulationState } from "../types/simulationState.js";
 import type { CommandResult } from "./types.js";
-
-function manhattanDistance(a: Hero["position"], b: Hero["position"]): number {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-}
 
 export function handleHeroMove(
   state: SimulationState,

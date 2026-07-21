@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SpellEffectSchema } from "./spellEffect.js";
 
 export const ActionKind = z.enum(["Move", "MeleeAttack", "RangedAttack", "Ability", "Interact"]);
 
@@ -17,6 +18,8 @@ export const ActionSchema = z.object({
       }),
     )
     .default([]),
+  /** Only meaningful for kind: "Ability" actions ("spells"); composes custom per-spell/per-terrain behavior. */
+  effects: z.array(SpellEffectSchema).default([]),
 });
 
 export type ActionDef = z.infer<typeof ActionSchema>;

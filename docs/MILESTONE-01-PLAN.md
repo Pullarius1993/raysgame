@@ -115,12 +115,37 @@ Vertical slices, each landing with its own tests from the required-tests list in
    `interleaved_actions_from_multiple_heroes_in_one_phase`,
    `command_rejected_when_hero_has_no_actions_left`, plus range/occupancy/phase-transition coverage.
    39/39 tests passing repo-wide.
-3. **Attacks + 3 environmental interactions** — `HeroAttack`, `HeroInteract`, `AttackResolved`.
-   Tests: `environmental_fire_spread_is_deterministic` + two more interaction tests to be named
-   once the three interactions are chosen (proposal: fire spread, collapsing floor/hazard tile,
-   destructible cover).
-4. **Enemy Phase AI** — deterministic, data-driven, runs after `EndHeroTeamPhase` (never trusts a
-   client-supplied "phase complete").
+3. **Spell effects + environmental interactions** — DONE (scope extended per direction: spell
+   effects must be custom per spell and interact differently with different terrain). Added a
+   data-driven effect-primitive vocabulary instead of a single hardcoded "deal damage" formula:
+   `ActionDef.effects: SpellEffect[]` (`Damage`, `Heal`, `Ignite`, `Extinguish`, `DestroyCover`,
+   `TriggerHazard`), validated by `@tdc/schemas`. `packages/simulation` resolves effects with one
+   exhaustive, spell-agnostic switch (`assertNever`-checked); a spell "feels custom" purely because
+   its content data picks a different combination — e.g. Ember Bolt (Damage+Ignite) only ignites
+   Flammable tiles, Frost Shard (Damage+Extinguish) only affects Fire tiles, Stone Breaker
+   (Damage+DestroyCover) only destroys destructible cover, Earthquake Stomp (Damage+TriggerHazard)
+   only collapses a weakened floor tile — same engine code, different terrain outcome per spell. A
+   terrain-mismatched effect silently no-ops rather than failing the whole cast (Damage/Heal still
+   land). `HeroUseAbility` validates phase/hero/action-granted-by-archetype/range/LOS
+   (`hasLineOfSight`, Bresenham, blocked by Wall/Cover) before resolving effects. `HeroInteract`
+   reuses the exact same terrain-mutation primitives for non-magical interaction (kick open cover,
+   trigger a hazard, ignite/extinguish by hand) — this *is* Milestone 1's three environmental
+   interactions (destructible cover, collapsing/hazard floor, fire). Added a new domain event,
+   `AbilityEffectApplied` (one per resolved effect, structured per effect kind), extending the
+   originally-locked 10-event catalog — flagged here per the same precedent as Slice 1's
+   `MapGenerated.tiles` extension. `propagateFire` is a standalone, pure, deterministic fire-spread
+   function (existing Fire burns out, adjacent Flammable ignites) — not yet wired into automatic
+   per-round ticking, since that belongs to the round-resolution pipeline Slice 4 builds.
+   `HeroAttack` (basic weapon attack) is deferred to Slice 4: it needs a valid enemy target type
+   that doesn't exist yet, and attacking other heroes isn't a sensible stand-in for a co-op game.
+   Tests landed: `environmental_fire_spread_is_deterministic`, terrain-primitive unit tests,
+   line-of-sight tests, and integration tests proving each spell's terrain-dependent outcome
+   (ignite-vs-no-op, extinguish-vs-no-op, destroy-cover-vs-no-op, trigger-hazard-vs-no-op) plus
+   the equivalent HeroInteract coverage. 64/64 tests passing repo-wide.
+4. **Enemy Phase AI + HeroAttack + round resolution** — deterministic, data-driven, runs after
+   `EndHeroTeamPhase` (never trusts a client-supplied "phase complete"). Also where `HeroAttack`
+   lands (needs enemies to target) and where `propagateFire` gets wired into automatic per-round
+   ticking.
 5. **Downed state + hybrid death saves** — uses `combatDefaults.deathSave` exclusively (no scattered
    constants), forked `"combat"` RNG stream.
    Tests: `downed_hero_stabilizes_after_three_successes`, `downed_hero_dies_after_three_failures`,

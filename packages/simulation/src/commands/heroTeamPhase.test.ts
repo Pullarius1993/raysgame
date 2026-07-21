@@ -24,6 +24,7 @@ const openMapContent: ContentBundle = {
       range: 4,
       requiresLineOfSight: false,
       resourceCosts: [],
+      effects: [],
     },
   ],
   resources: [],

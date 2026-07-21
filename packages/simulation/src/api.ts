@@ -1,6 +1,8 @@
 import { canonicalStringify } from "./canonicalSerialize.js";
 import { handleEndHeroTeamPhase } from "./commands/endHeroTeamPhase.js";
+import { handleHeroInteract } from "./commands/heroInteract.js";
 import { handleHeroMove } from "./commands/heroMove.js";
+import { handleHeroUseAbility } from "./commands/heroUseAbility.js";
 import { handleStartExpedition } from "./commands/startExpedition.js";
 import { assertNever } from "./exhaustive.js";
 import { type RngState, createRngFromSeed } from "./rng/index.js";
@@ -55,19 +57,9 @@ export function applyCommand(
         rejection: notImplemented("HeroAttack not yet implemented"),
       };
     case "HeroUseAbility":
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: notImplemented("HeroUseAbility not yet implemented"),
-      };
+      return handleHeroUseAbility(state, rng, command, content);
     case "HeroInteract":
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: notImplemented("HeroInteract not yet implemented"),
-      };
+      return handleHeroInteract(state, rng, command, content);
     case "EndHeroTeamPhase":
       return handleEndHeroTeamPhase(state, rng);
     case "ChooseTrait":

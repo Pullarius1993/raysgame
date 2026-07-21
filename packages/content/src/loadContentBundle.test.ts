@@ -6,7 +6,7 @@ describe("loadGoldenContentBundle", () => {
     const bundle = loadGoldenContentBundle();
     expect(bundle.injuries.length).toBeGreaterThanOrEqual(5);
     expect(bundle.traits.length).toBeGreaterThan(0);
-    expect(bundle.archetypes.length).toBe(4);
+    expect(bundle.archetypes.length).toBe(5);
     expect(bundle.combatDefaults.grid).toBe("Square");
   });
 });

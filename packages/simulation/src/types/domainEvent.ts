@@ -72,6 +72,34 @@ export type StoryOutcomeSetEvent = {
   readonly outcome: "Advance" | "Stall" | "Regress";
 };
 
+/**
+ * One event per resolved spell-effect primitive (docs/MILESTONE-01-PLAN.md Slice 3 extends the
+ * locked event catalog for this). Structured per effect kind so reacting systems never have to
+ * parse a free-text summary.
+ */
+export type AbilityEffectAppliedEvent = {
+  readonly type: "AbilityEffectApplied";
+  readonly heroId: EntityId;
+  readonly actionId: string;
+} & (
+  | {
+      readonly effect: "Damage";
+      readonly targetId: EntityId;
+      readonly amount: number;
+      readonly targetRemainingHp: number;
+    }
+  | {
+      readonly effect: "Heal";
+      readonly targetId: EntityId;
+      readonly amount: number;
+      readonly targetCurrentHp: number;
+    }
+  | { readonly effect: "Ignite"; readonly tile: TileCoord }
+  | { readonly effect: "Extinguish"; readonly tile: TileCoord }
+  | { readonly effect: "DestroyCover"; readonly tile: TileCoord }
+  | { readonly effect: "TriggerHazard"; readonly tile: TileCoord }
+);
+
 export type DomainEvent =
   | MapGeneratedEvent
   | HeroMovedEvent
@@ -82,4 +110,5 @@ export type DomainEvent =
   | HeroDiedEvent
   | InjuryAppliedEvent
   | TraitChosenEvent
-  | StoryOutcomeSetEvent;
+  | StoryOutcomeSetEvent
+  | AbilityEffectAppliedEvent;

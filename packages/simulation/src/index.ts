@@ -1,6 +1,10 @@
 export { applyCommand, createInitialState, deserializeState, serializeState } from "./api.js";
 export { canonicalStringify } from "./canonicalSerialize.js";
+export { manhattanDistance } from "./manhattanDistance.js";
 export { generateTacticalMap } from "./mapGeneration/index.js";
+export { hasLineOfSight } from "./pathfinding/lineOfSight.js";
+export { reachableTiles } from "./pathfinding/reachableTiles.js";
+export { propagateFire, tileAt, withTileUpdated } from "./terrain/index.js";
 export {
   createRngFromSeed,
   deserializeRngState,

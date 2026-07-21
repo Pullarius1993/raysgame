@@ -5,5 +5,6 @@ export * from "./combatDefaults.js";
 export * from "./contentBundle.js";
 export * from "./injury.js";
 export * from "./resource.js";
+export * from "./spellEffect.js";
 export * from "./stat.js";
 export * from "./trait.js";
