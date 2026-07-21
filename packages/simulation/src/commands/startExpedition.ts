@@ -98,6 +98,8 @@ export function handleStartExpedition(
     ...spawnEntity(spec, heroSpawnTiles[index] as Tile, content.combatDefaults.baseHeroHp),
     actionsRemaining: content.combatDefaults.actionsPerHero,
     status: "Active",
+    deathSaveSuccesses: 0,
+    deathSaveFailures: 0,
   }));
 
   const enemies: Enemy[] = command.enemies.map((spec, index) => ({

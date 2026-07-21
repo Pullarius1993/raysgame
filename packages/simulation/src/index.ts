@@ -1,5 +1,6 @@
 export { applyCommand, createInitialState, deserializeState, serializeState } from "./api.js";
 export { canonicalStringify } from "./canonicalSerialize.js";
+export { applyDamageWhileDowned, resolveDeathSaveForHero } from "./deathSave/index.js";
 export { resolveEnemyPhase } from "./enemyAi/resolveEnemyPhase.js";
 export { manhattanDistance } from "./manhattanDistance.js";
 export { generateTacticalMap } from "./mapGeneration/index.js";

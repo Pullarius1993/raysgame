@@ -166,10 +166,26 @@ Vertical slices, each landing with its own tests from the required-tests list in
    Tests landed: enemy spawn/positioning, `HeroAttack` damage/kill/range/grant coverage,
    `resolveEnemyPhase` attack-vs-move-vs-downed-vs-multi-enemy-determinism coverage, and an
    end-to-end `EndHeroTeamPhase` round-transition test. 77/77 tests passing repo-wide.
-5. **Downed state + hybrid death saves** — uses `combatDefaults.deathSave` exclusively (no scattered
-   constants), forked `"combat"` RNG stream.
-   Tests: `downed_hero_stabilizes_after_three_successes`, `downed_hero_dies_after_three_failures`,
-   `downed_damage_adds_failure`, `property_death_save_modifiers_never_produce_nan_or_infinity`.
+5. **Downed state + hybrid death saves** — DONE. `HeroStatus` gains `"Stabilized"`; `Hero` gains
+   `deathSaveSuccesses`/`deathSaveFailures`. The locked modifier table (age, injuries, bleeding/
+   poisoned, medical trait) references data the Hero model doesn't have yet (age/injuries/traits/
+   status-effects are later slices) — rather than fabricate those, only `protectedByAlly` is
+   computed (live adjacency to an Active ally); the rest stay as reserved `combatDefaults.deathSave`
+   values for later slices to wire up. `resolveDeathSaveForHero` (`packages/simulation/src/
+   deathSave/`) rolls a d20 via a forked `"death-saves:round-N"` stream, applies the threshold
+   (10+), and tracks successes/failures to `Stabilized`/`Dead`. `applyDamageWhileDowned` implements
+   "additional damage while Downed → +1 automatic failure" as an immediate failure (no roll) rather
+   than a modifier on a future roll — wired into `HeroUseAbility`'s `Damage` effect so friendly-fire
+   (or, later, environmental hazards) on a Downed hero triggers it; enemy AI deliberately does not
+   target Downed heroes this slice, per the core invariant against silently erasing a player's
+   progress via one background roll. Death-save resolution runs inside `EndHeroTeamPhase`'s Round
+   Resolution step (after Enemy Phase, before fire propagation), for every Downed hero each round,
+   sorted by id. `DeathSaveRolledEvent` gained an `automatic` field to distinguish real d20 rolls
+   from auto-failures.
+   Tests landed: `downed_hero_stabilizes_after_three_successes`, `downed_hero_dies_after_three_failures`
+   (both via deterministic fixed-seed search over terminal outcomes), `downed_damage_adds_failure`,
+   `property_death_save_modifiers_never_produce_nan_or_infinity` (fast-check, 200 runs), plus
+   protectedByAlly and end-to-end `EndHeroTeamPhase` round-resolution coverage. 87/87 tests passing.
 6. **Injury application** on death-save failure / critical outcomes, using the 5 golden injuries.
    Tests: `injury_definition_applies_expected_body_state`.
 7. **Weighted trait draw** on level-up, forked `"trait-draw"` RNG stream, using the 6 golden traits.

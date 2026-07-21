@@ -1,7 +1,10 @@
+import { resolveDeathSaveForHero } from "../deathSave/index.js";
 import { resolveEnemyPhase } from "../enemyAi/resolveEnemyPhase.js";
-import type { RngState } from "../rng/index.js";
+import { type RngState, forkRng } from "../rng/index.js";
 import { propagateFire } from "../terrain/fireSpread.js";
 import type { ContentBundle } from "../types/contentBundle.js";
+import type { DomainEvent } from "../types/domainEvent.js";
+import type { Hero } from "../types/hero.js";
 import type { SimulationState } from "../types/simulationState.js";
 import type { CommandResult } from "./types.js";
 
@@ -10,6 +13,9 @@ import type { CommandResult } from "./types.js";
  * separate client-driven "EnemyPhaseComplete" command (docs/MILESTONE-01.md explicitly forbids
  * trusting one), so the whole enemy turn is server-computed deterministically here before handing
  * control back to the Hero Team Phase for the next round.
+ *
+ * Round Resolution order (docs/FULL-DESIGN-SPEC.md §8.1): Enemy Phase, then death saves for any
+ * Downed hero (including ones just downed this round), then environmental propagation.
  */
 export function handleEndHeroTeamPhase(
   state: SimulationState,
@@ -38,9 +44,29 @@ export function handleEndHeroTeamPhase(
   }
 
   const enemyPhaseResult = resolveEnemyPhase(state.activeMap, state.encounter, rng, content);
+
+  let workingHeroes = enemyPhaseResult.heroes;
+  const events: DomainEvent[] = [...enemyPhaseResult.events];
+
+  const downedHeroIds = workingHeroes
+    .filter((hero) => hero.status === "Downed")
+    .map((hero) => hero.id)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+  let deathSaveRng = forkRng(rng, `death-saves:round-${state.encounter.roundNumber}`);
+  for (const heroId of downedHeroIds) {
+    const hero = workingHeroes.find((candidate) => candidate.id === heroId) as Hero;
+    const outcome = resolveDeathSaveForHero(hero, workingHeroes, content, deathSaveRng);
+    deathSaveRng = outcome.rng;
+    events.push(...outcome.events);
+    workingHeroes = workingHeroes.map((candidate) =>
+      candidate.id === heroId ? outcome.hero : candidate,
+    );
+  }
+
   const mapAfterRoundResolution = propagateFire(state.activeMap);
 
-  const nextRoundHeroes = enemyPhaseResult.heroes.map((hero) =>
+  const nextRoundHeroes = workingHeroes.map((hero) =>
     hero.status === "Active"
       ? { ...hero, actionsRemaining: content.combatDefaults.actionsPerHero }
       : { ...hero, actionsRemaining: 0 },
@@ -57,7 +83,7 @@ export function handleEndHeroTeamPhase(
         enemies: enemyPhaseResult.enemies,
       },
     },
-    rng,
-    events: enemyPhaseResult.events,
+    rng: deathSaveRng,
+    events,
   };
 }

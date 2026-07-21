@@ -41,6 +41,8 @@ export type DeathSaveRolledEvent = {
   readonly success: boolean;
   readonly successCount: number;
   readonly failureCount: number;
+  /** True when this is an automatic failure from taking damage while Downed, not an actual d20 roll (roll/modifierTotal/total are 0). */
+  readonly automatic: boolean;
 };
 
 export type HeroStabilizedEvent = {

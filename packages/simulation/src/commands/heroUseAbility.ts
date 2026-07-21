@@ -1,3 +1,4 @@
+import { applyDamageWhileDowned } from "../deathSave/index.js";
 import { assertNever } from "../exhaustive.js";
 import { manhattanDistance } from "../manhattanDistance.js";
 import { hasLineOfSight } from "../pathfinding/lineOfSight.js";
@@ -103,6 +104,7 @@ export function handleHeroUseAbility(
         if (!targetHero) break;
         const current = workingHeroes.find((candidate) => candidate.id === targetHero.id);
         if (!current) break;
+        const wasDowned = current.status === "Downed";
         const targetRemainingHp = Math.max(0, current.currentHp - effect.amount);
         workingHeroes = workingHeroes.map((candidate) =>
           candidate.id === current.id ? { ...candidate, currentHp: targetRemainingHp } : candidate,
@@ -116,6 +118,16 @@ export function handleHeroUseAbility(
           amount: effect.amount,
           targetRemainingHp,
         });
+        if (wasDowned) {
+          const damagedHero = workingHeroes.find(
+            (candidate) => candidate.id === current.id,
+          ) as Hero;
+          const downedOutcome = applyDamageWhileDowned(damagedHero, content);
+          workingHeroes = workingHeroes.map((candidate) =>
+            candidate.id === current.id ? downedOutcome.hero : candidate,
+          );
+          events.push(...downedOutcome.events);
+        }
         break;
       }
       case "Heal": {
