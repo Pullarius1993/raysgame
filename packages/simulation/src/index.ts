@@ -2,6 +2,7 @@ export { applyCommand, createInitialState, deserializeState, serializeState } fr
 export { canonicalStringify } from "./canonicalSerialize.js";
 export { applyDamageWhileDowned, resolveDeathSaveForHero } from "./deathSave/index.js";
 export { resolveEnemyPhase } from "./enemyAi/resolveEnemyPhase.js";
+export { applyInjuryToHero, isActionDisabledByInjury, pickInjuryForHero } from "./injury/index.js";
 export { manhattanDistance } from "./manhattanDistance.js";
 export { generateTacticalMap } from "./mapGeneration/index.js";
 export { hasLineOfSight } from "./pathfinding/lineOfSight.js";

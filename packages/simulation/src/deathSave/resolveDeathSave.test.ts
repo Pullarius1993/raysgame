@@ -63,6 +63,8 @@ function downedHero(overrides: Partial<Hero> = {}): Hero {
     status: "Downed",
     deathSaveSuccesses: 0,
     deathSaveFailures: 0,
+    stats: {},
+    injuryIds: [],
     ...overrides,
   };
 }

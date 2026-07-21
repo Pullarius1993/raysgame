@@ -12,4 +12,8 @@ export type Hero = {
   readonly status: HeroStatus;
   readonly deathSaveSuccesses: number;
   readonly deathSaveFailures: number;
+  /** Seeded from the archetype's baseStats at spawn; injuries permanently modify entries here. */
+  readonly stats: Readonly<Record<string, number>>;
+  /** Append-only; permanent injuries are never removed within an encounter. */
+  readonly injuryIds: readonly string[];
 };

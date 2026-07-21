@@ -86,6 +86,8 @@ function hero(overrides: Partial<Hero>): Hero {
     status: "Active",
     deathSaveSuccesses: 0,
     deathSaveFailures: 0,
+    stats: {},
+    injuryIds: [],
     ...overrides,
   };
 }

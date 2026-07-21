@@ -94,12 +94,23 @@ export function handleStartExpedition(
     currentHp: maxHp,
   });
 
+  const initialStats = (archetypeId: string): Record<string, number> => {
+    const archetype = content.archetypes.find((candidate) => candidate.id === archetypeId);
+    const stats: Record<string, number> = {};
+    for (const statBlock of archetype?.baseStats ?? []) {
+      stats[statBlock.stat] = statBlock.value;
+    }
+    return stats;
+  };
+
   const heroes: Hero[] = command.heroes.map((spec, index) => ({
     ...spawnEntity(spec, heroSpawnTiles[index] as Tile, content.combatDefaults.baseHeroHp),
     actionsRemaining: content.combatDefaults.actionsPerHero,
     status: "Active",
     deathSaveSuccesses: 0,
     deathSaveFailures: 0,
+    stats: initialStats(spec.archetypeId),
+    injuryIds: [],
   }));
 
   const enemies: Enemy[] = command.enemies.map((spec, index) => ({

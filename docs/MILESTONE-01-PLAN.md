@@ -186,8 +186,21 @@ Vertical slices, each landing with its own tests from the required-tests list in
    (both via deterministic fixed-seed search over terminal outcomes), `downed_damage_adds_failure`,
    `property_death_save_modifiers_never_produce_nan_or_infinity` (fast-check, 200 runs), plus
    protectedByAlly and end-to-end `EndHeroTeamPhase` round-resolution coverage. 87/87 tests passing.
-6. **Injury application** on death-save failure / critical outcomes, using the 5 golden injuries.
-   Tests: `injury_definition_applies_expected_body_state`.
+6. **Injury application** — DONE, on stabilization (not death — per the MVP flow "Downed → Death
+   Saves → Apply Permanent Injury → Complete Battle", injuries are the cost of surviving, matching
+   the core invariant "injuries should create history and alternate build opportunities, not only
+   permanent degradation"). `Hero` gains `stats: Record<string, number>` (seeded from the
+   archetype's `baseStats` at spawn — previously unused content data, now real) and
+   `injuryIds: string[]`. `applyInjuryToHero` applies `statModifiers` onto the stat bag;
+   `isActionDisabledByInjury` is wired into `HeroAttack`/`HeroUseAbility`'s existing archetype-grant
+   check so `disabledActions` has real mechanical teeth, not just inert data. `pickInjuryForHero` is
+   a deterministic uniform pick over injuries (no weighting scheme is locked for injuries, unlike
+   traits in Slice 7), preferring a body slot the hero doesn't already carry an injury on, falling
+   back to the full pool once every slot is taken. Wired into `EndHeroTeamPhase`'s Round Resolution
+   immediately after a hero's death save stabilizes them, emitting `InjuryApplied`.
+   Tests landed: `injury_definition_applies_expected_body_state` (stat deltas + injuryIds), the
+   disabled-action wiring, deterministic/slot-avoidance/fallback coverage for the picker, and an
+   end-to-end `EndHeroTeamPhase` stabilize→injury integration test. 98/98 tests passing.
 7. **Weighted trait draw** on level-up, forked `"trait-draw"` RNG stream, using the 6 golden traits.
    Tests: `trait_draw_returns_three_distinct_eligible_traits`,
    `trait_draw_returns_all_when_pool_has_fewer_than_three`,

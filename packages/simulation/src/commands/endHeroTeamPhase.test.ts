@@ -5,7 +5,23 @@ import type { SimulationState } from "../types/simulationState.js";
 
 const content: ContentBundle = {
   traits: [],
-  injuries: [],
+  injuries: [
+    {
+      id: "test-injury",
+      name: "Test Injury",
+      severity: "Minor",
+      bodySlot: "leftArm",
+      permanent: true,
+      deathSaveModifier: 0,
+      statModifiers: [{ stat: "power", delta: -1 }],
+      disabledEquipmentSlots: [],
+      disabledActions: [],
+      grantedTraitPoolTags: [],
+      visualOverrides: [],
+      recoveryOptions: [],
+      storyTags: [],
+    },
+  ],
   archetypes: [
     {
       id: "vanguard",
@@ -81,6 +97,22 @@ function withDownedHero(state: SimulationState): SimulationState {
   };
 }
 
+function withDownedHeroOneSuccessFromStabilizing(state: SimulationState): SimulationState {
+  if (!state.encounter) throw new Error("expected an active encounter");
+  return {
+    ...state,
+    encounter: {
+      ...state.encounter,
+      heroes: state.encounter.heroes.map((hero) => ({
+        ...hero,
+        status: "Downed",
+        currentHp: 0,
+        deathSaveSuccesses: 2,
+      })),
+    },
+  };
+}
+
 describe("EndHeroTeamPhase Round Resolution: death saves", () => {
   it("rolls a death save for a Downed hero as part of the same round-resolution call", () => {
     const { state, rng } = createInitialState("round-death-save-seed", content);
@@ -128,5 +160,33 @@ describe("EndHeroTeamPhase Round Resolution: death saves", () => {
 
     const ended = applyCommand(started.state, started.rng, { type: "EndHeroTeamPhase" }, content);
     expect(ended.events.some((e) => e.type === "DeathSaveRolled")).toBe(false);
+  });
+
+  it("applies a permanent injury when a hero stabilizes this round", () => {
+    let found = false;
+    for (let i = 0; i < 100 && !found; i++) {
+      const { state, rng } = createInitialState(`round-injury-seed-${i}`, content);
+      const started = applyCommand(
+        state,
+        rng,
+        {
+          type: "StartExpedition",
+          siteId: "round-injury-site",
+          heroes: [{ id: "hero-1", archetypeId: "vanguard" }],
+          enemies: [],
+        },
+        content,
+      );
+      const nearlyStable = withDownedHeroOneSuccessFromStabilizing(started.state);
+      const ended = applyCommand(nearlyStable, started.rng, { type: "EndHeroTeamPhase" }, content);
+      const hero = ended.state.encounter?.heroes.find((h) => h.id === "hero-1");
+      if (hero?.status === "Stabilized") {
+        found = true;
+        expect(ended.events.some((e) => e.type === "InjuryApplied")).toBe(true);
+        expect(hero.injuryIds).toContain("test-injury");
+        expect(hero.stats.power).toBe(-1);
+      }
+    }
+    expect(found).toBe(true);
   });
 });

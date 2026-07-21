@@ -1,5 +1,6 @@
 import { resolveDeathSaveForHero } from "../deathSave/index.js";
 import { resolveEnemyPhase } from "../enemyAi/resolveEnemyPhase.js";
+import { applyInjuryToHero, pickInjuryForHero } from "../injury/index.js";
 import { type RngState, forkRng } from "../rng/index.js";
 import { propagateFire } from "../terrain/fireSpread.js";
 import type { ContentBundle } from "../types/contentBundle.js";
@@ -15,7 +16,8 @@ import type { CommandResult } from "./types.js";
  * control back to the Hero Team Phase for the next round.
  *
  * Round Resolution order (docs/FULL-DESIGN-SPEC.md §8.1): Enemy Phase, then death saves for any
- * Downed hero (including ones just downed this round), then environmental propagation.
+ * Downed hero (including ones just downed this round) with a permanent injury applied to anyone
+ * who stabilizes, then environmental propagation.
  */
 export function handleEndHeroTeamPhase(
   state: SimulationState,
@@ -53,15 +55,27 @@ export function handleEndHeroTeamPhase(
     .map((hero) => hero.id)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-  let deathSaveRng = forkRng(rng, `death-saves:round-${state.encounter.roundNumber}`);
+  let workingRng = forkRng(rng, `death-saves:round-${state.encounter.roundNumber}`);
   for (const heroId of downedHeroIds) {
     const hero = workingHeroes.find((candidate) => candidate.id === heroId) as Hero;
-    const outcome = resolveDeathSaveForHero(hero, workingHeroes, content, deathSaveRng);
-    deathSaveRng = outcome.rng;
+    const outcome = resolveDeathSaveForHero(hero, workingHeroes, content, workingRng);
+    workingRng = outcome.rng;
     events.push(...outcome.events);
     workingHeroes = workingHeroes.map((candidate) =>
       candidate.id === heroId ? outcome.hero : candidate,
     );
+
+    if (outcome.hero.status === "Stabilized") {
+      const picked = pickInjuryForHero(outcome.hero, content, workingRng);
+      if (picked) {
+        workingRng = picked.rng;
+        const injuredHero = applyInjuryToHero(outcome.hero, picked.injury);
+        workingHeroes = workingHeroes.map((candidate) =>
+          candidate.id === heroId ? injuredHero : candidate,
+        );
+        events.push({ type: "InjuryApplied", heroId, injuryId: picked.injury.id });
+      }
+    }
   }
 
   const mapAfterRoundResolution = propagateFire(state.activeMap);
@@ -83,7 +97,7 @@ export function handleEndHeroTeamPhase(
         enemies: enemyPhaseResult.enemies,
       },
     },
-    rng: deathSaveRng,
+    rng: workingRng,
     events,
   };
 }

@@ -1,3 +1,4 @@
+import { isActionDisabledByInjury } from "../injury/index.js";
 import { manhattanDistance } from "../manhattanDistance.js";
 import { hasLineOfSight } from "../pathfinding/lineOfSight.js";
 import type { RngState } from "../rng/index.js";
@@ -55,6 +56,9 @@ export function handleHeroAttack(
       "UnknownEntity",
       `Hero "${hero.id}" does not have access to attack "${action.id}".`,
     );
+  }
+  if (isActionDisabledByInjury(hero, action.id, content)) {
+    return reject("UnknownEntity", `Hero "${hero.id}"'s injuries prevent using "${action.id}".`);
   }
 
   const target = state.encounter.enemies.find(

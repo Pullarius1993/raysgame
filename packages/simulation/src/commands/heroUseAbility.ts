@@ -1,5 +1,6 @@
 import { applyDamageWhileDowned } from "../deathSave/index.js";
 import { assertNever } from "../exhaustive.js";
+import { isActionDisabledByInjury } from "../injury/index.js";
 import { manhattanDistance } from "../manhattanDistance.js";
 import { hasLineOfSight } from "../pathfinding/lineOfSight.js";
 import type { RngState } from "../rng/index.js";
@@ -66,6 +67,9 @@ export function handleHeroUseAbility(
       "UnknownEntity",
       `Hero "${hero.id}" does not have access to ability "${action.id}".`,
     );
+  }
+  if (isActionDisabledByInjury(hero, action.id, content)) {
+    return reject("UnknownEntity", `Hero "${hero.id}"'s injuries prevent using "${action.id}".`);
   }
 
   const targetHero = command.targetId
