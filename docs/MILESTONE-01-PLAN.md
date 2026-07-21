@@ -1,0 +1,149 @@
+# Milestone 1 Implementation Plan (for review)
+
+Status: **awaiting approval**. Per `CLAUDE.md`'s First Task Rule, no gameplay reducer logic has been
+implemented yet. This PR is scaffold + contracts only.
+
+## 1. What this PR contains
+
+- pnpm workspace with 6 packages (`schemas`, `simulation`, `content`, `protocol`, `persistence`,
+  `test-support`) and 3 placeholder app boundaries (`client`, `server`, `tools`).
+- Strict TypeScript (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`,
+  `useUnknownInCatchVariables`), Biome, Vitest wired at the root and passing.
+- Zod schemas for `Trait`, `Injury`, `Archetype`, `Action`, `Resource`, `Stat`, `BodySlot`,
+  `CombatDefaults`, and the composed `ContentBundle`, matching `docs/MILESTONE-01.md` exactly.
+- A fully working, tested **xoshiro128\*\*** RNG (`packages/simulation/src/rng`): seed hashing
+  (fnv1a32 → splitmix32 word expansion), unsigned-32-bit stepping, deterministic named forks,
+  serialize/deserialize. This is infrastructure, not gameplay, so it's implemented (not just typed)
+  in this PR — see `docs/PRNG.md`, which lists it as a required planning-PR deliverable.
+- Canonical, recursively-key-sorted serialization (`canonicalStringify`) used by `serializeState` /
+  `deserializeState` and by `packages/persistence`'s snapshot envelope.
+- The full public `Command` (7 variants) and `DomainEvent` (10 variants) discriminated unions from
+  `docs/CONTRACTS.md` / `docs/MILESTONE-01.md`, plus a finalized `CommandRejection` shape (see §4).
+- `createInitialState` / `serializeState` / `deserializeState` are implemented for real.
+  `applyCommand` is an **exhaustive stub**: every command variant type-checks and returns
+  `{ state, rng, events: [], rejection: { reason: "NotImplemented" } }` unchanged. The `switch`
+  ends in `assertNever`, so adding/removing a Command variant is a compile error until every
+  consumer (today: just this stub) is updated — this is the exhaustiveness contract MILESTONE-02+
+  work will build on.
+- `packages/content` golden fixtures: 4 archetypes, 6 traits, **5 injuries** (meets the MVP
+  "≥5 injury definitions" bar), 7 actions, 1 resource, 5 stats, 6 body slots, and
+  `combatDefaults.ts` carrying every MILESTONE-01 locked tuning number (grid, party size, action
+  economy, death-save table, trait-draw choice count).
+- The mandatory content-linking pass (`lintContentBundle`): rejects unknown `bodySlot`, trait
+  `category`, `grantedActions`/`disabledActions`, and `resourceId`/`stat` references, with an error
+  that names both the offending entity id and the unresolved reference.
+- 23 passing Vitest tests, all infrastructure-level (RNG, canonical serialization, content linking,
+  API stub exhaustiveness/round-trip) — no gameplay behavior tests yet, since there's no gameplay
+  reducer to test.
+
+## 2. Package boundaries (confirmed)
+
+Matches `CLAUDE.md`'s Repository Shape exactly. Dependency direction:
+
+```text
+schemas  <-  simulation  <-  protocol
+   ^             ^        <-  persistence
+   |             |        <-  test-support
+content  -------/
+```
+
+`packages/content` depends only on `@tdc/schemas` (never on `@tdc/simulation`), so content stays
+injectable rather than imported directly by the simulation core, per the anti-pattern list.
+`apps/client`, `apps/server`, `apps/tools` are empty placeholders (package.json + README) — no
+app code lands until this plan is approved and Milestone 1's acceptance suite passes headlessly.
+
+## 3. Client tech decision (recorded, not yet built)
+
+Per your direction: **React Native with a Skia/GL-based isometric square-tile renderer** for
+`apps/client`. The tactical grid stays a logical square grid in `packages/simulation` (per
+MILESTONE-01's locked `grid: "Square"`); isometric projection is a pure rendering-layer transform
+in the client and never affects simulation coordinates, range checks, or LOS. Nothing is scaffolded
+in `apps/client` yet — building a renderer against an unapproved/likely-to-move simulation contract
+would mean redoing it. This starts once Milestone 1's simulation is implemented and its acceptance
+tests are green.
+
+## 4. Command rejection representation (finalized)
+
+`docs/CONTRACTS.md` left this open for the planning PR to decide:
+
+```ts
+type CommandRejectionReason =
+  | "NoActionsRemaining" | "UnreachableTile" | "OutOfRange"
+  | "WrongPhase" | "UnknownEntity" | "NotImplemented";
+
+type CommandRejection = { rejected: true; reason: CommandRejectionReason; message: string };
+```
+
+`applyCommand` returns an optional `rejection` field alongside `state`/`events`/`rng` rather than
+throwing, so callers (server, tests, tools) get a typed, serializable outcome and rejected commands
+never partially mutate state — the returned `state`/`rng` are always the pre-command values.
+
+## 5. Open design choice flagged during scaffolding
+
+`CLAUDE.md`'s content-linking checklist mentions rejecting unknown trait "category" ids, but
+`docs/CONTRACTS.md`'s `ContentBundle` type has no `categories` array. I introduced a small fixed
+registry (`packages/content/src/data/categories.ts`: Combat/Utility/Social/Survival/Leadership/
+Physical) that the linker checks against. **Please confirm this is right**, or tell me categories
+should instead be an open string set (no linking) or a content-authored list added to
+`ContentBundle`.
+
+## 6. Milestone 1 implementation plan (next PR, after approval)
+
+Vertical slices, each landing with its own tests from the required-tests list in
+`docs/MILESTONE-01.md`:
+
+1. **Deterministic map generation** — square grid, `MapGenerated` event.
+   Tests: `same_seed_generates_same_map`, `property_map_is_always_connected`.
+2. **Hero Team Phase core loop** — turn/phase state, 2-action economy, interleaved hero
+   activation, `HeroMove`/`HeroMoved`.
+   Tests: `hero_cannot_spend_more_than_two_actions`, `team_phase_allows_interleaved_hero_actions`,
+   `interleaved_actions_from_multiple_heroes_in_one_phase`,
+   `command_rejected_when_hero_has_no_actions_left`.
+3. **Attacks + 3 environmental interactions** — `HeroAttack`, `HeroInteract`, `AttackResolved`.
+   Tests: `environmental_fire_spread_is_deterministic` + two more interaction tests to be named
+   once the three interactions are chosen (proposal: fire spread, collapsing floor/hazard tile,
+   destructible cover).
+4. **Enemy Phase AI** — deterministic, data-driven, runs after `EndHeroTeamPhase` (never trusts a
+   client-supplied "phase complete").
+5. **Downed state + hybrid death saves** — uses `combatDefaults.deathSave` exclusively (no scattered
+   constants), forked `"combat"` RNG stream.
+   Tests: `downed_hero_stabilizes_after_three_successes`, `downed_hero_dies_after_three_failures`,
+   `downed_damage_adds_failure`, `property_death_save_modifiers_never_produce_nan_or_infinity`.
+6. **Injury application** on death-save failure / critical outcomes, using the 5 golden injuries.
+   Tests: `injury_definition_applies_expected_body_state`.
+7. **Weighted trait draw** on level-up, forked `"trait-draw"` RNG stream, using the 6 golden traits.
+   Tests: `trait_draw_returns_three_distinct_eligible_traits`,
+   `trait_draw_returns_all_when_pool_has_fewer_than_three`,
+   `trait_draw_returns_no_eligible_traits_when_pool_is_empty`.
+8. **Story outcome** (Advance/Stall/Regress) applied after expedition completion.
+9. **Save/load** wired end-to-end through `packages/persistence` against real (non-empty)
+   canonical state.
+   Tests: `save_load_round_trip_preserves_canonical_state` (extends the scaffold-level version
+   already passing in this PR).
+10. Wire `content_bundle_is_validated_before_simulation` and `content_linker_rejects_unknown_references`
+    as CI-enforced gates ahead of every other test file (already partially covered).
+
+Each slice stays inside `packages/simulation` + `packages/content`; no dynasty/story-engine/
+multiplayer systems are touched, per Milestone 1's explicit out-of-scope list.
+
+## 7. Explicitly not in this PR or the next one
+
+Online multiplayer, dynasty marriage/children, complex AI schemes, server-wide persistence,
+guild economy, production art pipeline, and any `apps/client` rendering code — all per
+`docs/MVP.md` §"MVP Explicitly Does Not Need" and `docs/MILESTONE-01.md` §"Out of Scope".
+
+## 8. Invariants checklist (docs/INVARIANTS.md)
+
+- [x] `packages/simulation` remains framework-free.
+- [x] No `Math.random()` in canonical simulation.
+- [x] No wall-clock time determines canonical outcomes.
+- [x] No browser, rendering, filesystem, network, or database API used by canonical code.
+- [x] RNG state is explicit, deterministic, and serializable.
+- [x] External content is validated and referentially linked before simulation use.
+- [x] Reducers/handlers are pure and exhaustive (stub, but exhaustive).
+- [x] Persisted snapshots/events include schema versions.
+- [x] Canonical serialization uses recursively sorted keys.
+- [x] New behavior has deterministic tests (23 passing).
+- [x] Milestone scope has not expanded — no gameplay implemented.
+- [ ] N/A this PR: "Cross-system consequences expressed as domain events" — no cross-system
+      consequences exist yet since there's no gameplay reducer.
