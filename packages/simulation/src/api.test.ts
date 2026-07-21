@@ -58,9 +58,14 @@ describe("createInitialState", () => {
 });
 
 describe("applyCommand", () => {
-  it("is exhaustive over the Command union and rejects unimplemented commands", () => {
+  it("is exhaustive over the Command union and rejects still-unimplemented commands", () => {
     const { state, rng } = createInitialState("cmd-seed", emptyContent);
-    const result = applyCommand(state, rng, { type: "EndHeroTeamPhase" }, emptyContent);
+    const result = applyCommand(
+      state,
+      rng,
+      { type: "HeroAttack", heroId: "hero-1", actionId: "basicMeleeAttack", targetId: "enemy-1" },
+      emptyContent,
+    );
     expect(result.events).toEqual([]);
     expect(result.rejection?.reason).toBe("NotImplemented");
     expect(result.state).toBe(state);
@@ -70,7 +75,7 @@ describe("applyCommand", () => {
 
 describe("applyCommand StartExpedition", () => {
   it("same seed and siteId produce the same generated map", () => {
-    const command = { type: "StartExpedition", siteId: "site-alpha", heroIds: [] } as const;
+    const command = { type: "StartExpedition", siteId: "site-alpha", heroes: [] } as const;
 
     const a = createInitialState("map-seed", emptyContent);
     const resultA = applyCommand(a.state, a.rng, command, emptyContent);
@@ -87,13 +92,13 @@ describe("applyCommand StartExpedition", () => {
     const resultAlpha = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-alpha", heroIds: [] },
+      { type: "StartExpedition", siteId: "site-alpha", heroes: [] },
       emptyContent,
     );
     const resultBeta = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-beta", heroIds: [] },
+      { type: "StartExpedition", siteId: "site-beta", heroes: [] },
       emptyContent,
     );
 
@@ -105,7 +110,7 @@ describe("applyCommand StartExpedition", () => {
     const result = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-gamma", heroIds: [] },
+      { type: "StartExpedition", siteId: "site-gamma", heroes: [] },
       emptyContent,
     );
 
@@ -125,13 +130,13 @@ describe("applyCommand StartExpedition", () => {
     const first = applyCommand(
       state,
       rng,
-      { type: "StartExpedition", siteId: "site-delta", heroIds: [] },
+      { type: "StartExpedition", siteId: "site-delta", heroes: [] },
       emptyContent,
     );
     const second = applyCommand(
       first.state,
       first.rng,
-      { type: "StartExpedition", siteId: "site-epsilon", heroIds: [] },
+      { type: "StartExpedition", siteId: "site-epsilon", heroes: [] },
       emptyContent,
     );
 

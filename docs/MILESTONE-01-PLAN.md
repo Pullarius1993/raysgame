@@ -100,11 +100,21 @@ Vertical slices, each landing with its own tests from the required-tests list in
    Tests landed: `same_seed_generates_same_map` (same seed+siteId → identical grid),
    `property_map_is_always_connected` (100-run fast-check property over random seeds), plus
    perimeter/feature-count/rejection coverage. 33/33 tests passing repo-wide.
-2. **Hero Team Phase core loop** — turn/phase state, 2-action economy, interleaved hero
-   activation, `HeroMove`/`HeroMoved`.
-   Tests: `hero_cannot_spend_more_than_two_actions`, `team_phase_allows_interleaved_hero_actions`,
+2. **Hero Team Phase core loop** — DONE. `StartExpeditionCommand` now carries
+   `heroes: { id, archetypeId }[]` instead of bare `heroIds` (M1 has no persistent hero
+   roster/creation system yet, so the command has to carry enough to instantiate heroes from
+   `content.archetypes`). `SimulationState.encounter` tracks `phase` ("HeroTeam"/"EnemyPhase"),
+   `roundNumber`, and `heroes[]` (position, HP, `actionsRemaining`, status). Heroes spawn
+   deterministically on the first N passable map tiles in scan order — no rng consumed. `HeroMove`
+   reads the `"move"` action's cost/range from `content.actions` (data-driven, not hardcoded), does
+   BFS reachability over passable+unoccupied tiles (`OutOfRange` vs `UnreachableTile` distinguished
+   by raw Manhattan distance), and consumes exactly 1 action. Heroes can act in any order — no
+   enforced turn order, so interleaving is free. `EndHeroTeamPhase` flips to `EnemyPhase`, after
+   which `HeroMove` is rejected (`WrongPhase`); enemy behavior itself is Slice 4.
+   Tests landed: `hero_cannot_spend_more_than_two_actions`, `team_phase_allows_interleaved_hero_actions`,
    `interleaved_actions_from_multiple_heroes_in_one_phase`,
-   `command_rejected_when_hero_has_no_actions_left`.
+   `command_rejected_when_hero_has_no_actions_left`, plus range/occupancy/phase-transition coverage.
+   39/39 tests passing repo-wide.
 3. **Attacks + 3 environmental interactions** — `HeroAttack`, `HeroInteract`, `AttackResolved`.
    Tests: `environmental_fire_spread_is_deterministic` + two more interaction tests to be named
    once the three interactions are chosen (proposal: fire spread, collapsing floor/hazard tile,

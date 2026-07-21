@@ -1,4 +1,6 @@
 import { canonicalStringify } from "./canonicalSerialize.js";
+import { handleEndHeroTeamPhase } from "./commands/endHeroTeamPhase.js";
+import { handleHeroMove } from "./commands/heroMove.js";
 import { handleStartExpedition } from "./commands/startExpedition.js";
 import { assertNever } from "./exhaustive.js";
 import { type RngState, createRngFromSeed } from "./rng/index.js";
@@ -13,7 +15,7 @@ export function createInitialState(
   _content: ContentBundle,
 ): { state: SimulationState; rng: RngState } {
   return {
-    state: { schemaVersion: 1, activeMap: null },
+    state: { schemaVersion: 1, activeMap: null, encounter: null },
     rng: createRngFromSeed(seed),
   };
 }
@@ -44,7 +46,7 @@ export function applyCommand(
     case "StartExpedition":
       return handleStartExpedition(state, rng, command, content);
     case "HeroMove":
-      return { state, rng, events: [], rejection: notImplemented("HeroMove not yet implemented") };
+      return handleHeroMove(state, rng, command, content);
     case "HeroAttack":
       return {
         state,
@@ -67,12 +69,7 @@ export function applyCommand(
         rejection: notImplemented("HeroInteract not yet implemented"),
       };
     case "EndHeroTeamPhase":
-      return {
-        state,
-        rng,
-        events: [],
-        rejection: notImplemented("EndHeroTeamPhase not yet implemented"),
-      };
+      return handleEndHeroTeamPhase(state, rng);
     case "ChooseTrait":
       return {
         state,

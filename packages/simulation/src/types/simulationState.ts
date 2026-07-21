@@ -1,3 +1,4 @@
+import type { EncounterState } from "./encounter.js";
 import type { TacticalMap } from "./tile.js";
 
 /**
@@ -8,4 +9,5 @@ import type { TacticalMap } from "./tile.js";
 export type SimulationState = {
   readonly schemaVersion: 1;
   readonly activeMap: TacticalMap | null;
+  readonly encounter: EncounterState | null;
 };

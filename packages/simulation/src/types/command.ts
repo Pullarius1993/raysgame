@@ -1,9 +1,19 @@
 import type { EntityId, TileCoord } from "./ids.js";
 
+export type ExpeditionHeroSpec = {
+  readonly id: EntityId;
+  readonly archetypeId: string;
+};
+
 export type StartExpeditionCommand = {
   readonly type: "StartExpedition";
   readonly siteId: EntityId;
-  readonly heroIds: readonly EntityId[];
+  /**
+   * Milestone 1 has no persistent hero roster/creation system yet, so the command carries enough
+   * to instantiate heroes from content.archetypes directly rather than referencing pre-existing
+   * entities.
+   */
+  readonly heroes: readonly ExpeditionHeroSpec[];
 };
 
 export type HeroMoveCommand = {
